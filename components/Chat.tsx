@@ -120,7 +120,13 @@ export default function Chat() {
       typeof navigator.mediaDevices.getUserMedia === 'function';
     // Web Speech API ima prioritet na svim platformama (daje tekst u realnom
     // vremenu). Recorder je fallback kad Web Speech nije dostupan ili ne radi.
-    const preferRecorder = recorder && !webSpeech;
+    // Iznimka: preglednici na iOS-u koji NISU Safari (Chrome, Firefox, Edge, Opera,
+    // Google app). Oni prijavljuju webkitSpeechRecognition, ali prepoznavanje ne
+    // vraća tekst niti grešku → za njih odmah snimanje + Whisper. Safari: bez promjene.
+    const iosOtherBrowser =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) &&
+      /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\//.test(navigator.userAgent);
+    const preferRecorder = recorder && (!webSpeech || iosOtherBrowser);
     useRecorderRef.current = preferRecorder;
     setUseRecorder(preferRecorder);
     setVoiceSupported(preferRecorder || webSpeech);
