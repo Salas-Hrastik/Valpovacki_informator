@@ -131,6 +131,8 @@ const EXCLUDE_URL_PATTERNS_DEFAULT = [
   '/rl_gallery/', '/kino-korner/',
   // Predlošci WordPressa bez sadržaja (npr. "Hello world!" na veterinarskoj stanici).
   '/hello-world',
+  // Raspored pokopa: puna arhiva imena — aktualni ispraćaji dolaze iz lib/ingest/pokopi.ts
+  'raspored-sahrana',
   '/program-category/', '/kategorija-djelatnika/',
   // Stare datumske arhive vijesti: izbacujemo godine <= 2024 (zadržavamo 2025./2026.).
   // Uzorak "re:" se tretira kao regex; traži /GODINA/ omeđenu kosim crtama.
