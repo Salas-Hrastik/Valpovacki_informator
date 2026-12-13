@@ -25,6 +25,7 @@ import { config } from '@/lib/config';
 import { runIngest } from '@/lib/ingest/pipeline';
 import { fetchTouristDb, syncTouristDocs, type TouristSyncStats } from '@/lib/ingest/tourist';
 import { syncValpovstina, type ValpovstinaSyncStats } from '@/lib/ingest/valpovstina';
+import { syncPokopi } from '@/lib/ingest/pokopi';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -59,9 +60,11 @@ async function handle(req: Request): Promise<Response> {
   // scope=valpovstina → SAMO sinkronizacija valpovstina.info (svaka 2 sata, 6–22 h):
   // najave (prekidi struje, događanja) mijenjaju se tijekom dana. Lagano, bez crawla.
   if (scope === 'valpovstina') {
+    // Uz portal i raspored pokopa (Urbanizam) — mijenja se tijekom dana.
+    const pokopi = await syncPokopi().catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
     try {
       const valpovstina = await syncValpovstina();
-      return new Response(JSON.stringify({ ok: true, scope, valpovstina }), {
+      return new Response(JSON.stringify({ ok: true, scope, valpovstina, pokopi }), {
         headers: { 'Content-Type': 'application/json' },
       });
     } catch (e) {

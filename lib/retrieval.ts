@@ -457,7 +457,7 @@ const SERVICE_TOPICS: { patterns: string[]; keys: string[]; urls?: string[]; obr
   { patterns: ['benzin', 'gorivo', 'pumpa', 'tankat'], keys: ['usluge.benzinske_stanice'] },
   { patterns: ['frizer', 'šišanj', 'sisanj', 'barber'], keys: ['usluge.frizeraji'], obrti: ['frizerski_saloni_kozmetika_i_masaza'] },
   { patterns: ['kozmeti', 'manikur', 'pedikur', 'uljepš', 'uljeps', 'masaž', 'masaz', 'nokt', 'depilac', 'trepavic', 'šmink', 'smink'], keys: ['usluge.saloni_za_uljepsavanje'], obrti: ['frizerski_saloni_kozmetika_i_masaza'] },
-  { patterns: ['autoservis', 'auto servis', 'auto-servis', 'mehaničar', 'mehanicar', 'vulkaniz', ' auto ', ' auta ', ' autu ', 'automobil', 'vozil', 'limar', 'lakir', ' gume', ' guma', 'traktor', 'pomoć na cesti', 'šlep', 'slep'], keys: ['usluge.auto_servisi'], obrti: ['auto_servisi_i_vozila'] },
+  { patterns: ['autoservis', 'auto servis', 'auto-servis', 'mehaničar', 'mehanicar', 'vulkaniz', ' auto ', ' auta ', ' autu ', 'automobil', 'vozil', 'autolimar', 'auto limar', 'lakir', ' gume', ' guma', 'traktor', 'pomoć na cesti', 'šlep', 'slep'], keys: ['usluge.auto_servisi'], obrti: ['auto_servisi_i_vozila'] },
   { patterns: ['trgovin', 'dućan', 'ducan', 'shopping', 'kupiti', 'kupovin'], keys: ['usluge.trgovine', 'kupovina.trgovacki_centri', 'kupovina.supermarketi', 'kupovina.specijalizirane_trgovine'], obrti: ['trgovina'] },
   { patterns: ['tržnic', 'trznic', 'opg', 'domaći proizvod', 'domaci proizvod', 'suvenir'], keys: ['kupovina.trznica', 'kupovina.opg', 'kupovina.lokalni_i_suveniri'] },
   { patterns: ['teretan', 'fitness', 'gym'], keys: ['sport.teretane'] },
@@ -469,7 +469,7 @@ const SERVICE_TOPICS: { patterns: string[]; keys: string[]; urls?: string[]; obr
   { patterns: ['čišćenj', 'ciscenj', 'čistit', 'cistit', 'spreman', 'spremačic', 'spremacic', 'pospreman', 'čistačic', 'cistacic', 'pranje', 'oprati', 'odštop', 'odstop', 'odvod', 'kanalizac'], keys: [], obrti: ['ciscenje_odrzavanje_i_popravci'] },
   { patterns: ['popravak', 'popravk', 'popravit', 'servis', 'kvar', 'pokvar', 'perilic', 'hladnjak', 'frižider', 'frizider', 'kućansk', 'kucansk', 'rashladn'], keys: [], obrti: ['ciscenje_odrzavanje_i_popravci', 'elektro_vodo_i_plinoinstalacije_grijanje_i_klimatizacija'] },
   { patterns: ['vodoinst', 'vodoinstalater', 'cijev', 'slavin', 'bojler', 'curi', 'grijanj', 'plin', 'klim', 'struj', 'elektri', 'instalac', 'instalater', 'solar', 'dimnjak', 'dimnjač', 'dimnjac', 'toplinsk'], keys: [], obrti: ['elektro_vodo_i_plinoinstalacije_grijanje_i_klimatizacija'] },
-  { patterns: ['građevin', 'gradevin', 'zidar', 'keramič', 'keramic', 'pločic', 'plocic', 'fasad', 'krov', 'ličil', 'licil', 'soboslik', 'bojanje zid', 'gips', 'knauf', 'suha gradnja', 'suhe gradnje', 'renov', 'adaptac', 'bager', 'iskop', 'parket', 'podov', 'izolac', 'roletn', 'rolet', 'bunar', 'kuću graditi', 'gradnj'], keys: [], obrti: ['gradevinski_i_zavrsni_radovi'] },
+  { patterns: ['građevin', 'gradevin', 'zidar', 'keramič', 'keramic', 'pločic', 'plocic', 'fasad', 'krov', 'ličil', 'licil', 'soboslik', 'bojanje zid', 'gips', 'knauf', 'suha gradnja', 'suhe gradnje', 'renov', 'adaptac', 'bager', 'iskop', 'parket', 'podov', 'izolac', 'roletn', 'rolet', 'bunar', 'kuću graditi', 'gradnj', 'limar', 'oluk', 'krovopokriv', 'tesar'], keys: [], obrti: ['gradevinski_i_zavrsni_radovi', 'stolarija_bravarija_i_obrada_metala'] },
   { patterns: ['stolar', 'bravar', 'prozor', 'vrata', 'namještaj', 'namjestaj', 'ograd', 'zavariv', 'pvc', ' alu ', 'metal', 'tokar', 'cnc'], keys: [], obrti: ['stolarija_bravarija_i_obrada_metala'] },
   { patterns: ['selidb', 'seliti', 'dostav', 'kombi', 'prijevoz teret', 'kamion'], keys: [], obrti: ['prijevoz_i_taksi'] },
   { patterns: ['računovod', 'racunovod', 'knjigovod', 'savjetov', 'prijevod', 'prevodit', 'prevođ', 'prevod', 'osiguranj', 'konzalt', 'consult', 'zapošljav', 'zaposljav'], keys: [], obrti: ['racunovodstvo_savjetovanje_i_poslovne_usluge'] },
@@ -487,6 +487,12 @@ const SERVICE_TOPICS: { patterns: string[]; keys: string[]; urls?: string[]; obr
   { patterns: ['pristup informacij', 'pristupa informacij', 'pravo na pristup', 'službenik za informiranje', 'sluzbenik za informiranje', 'ponovnu uporabu informacij', 'ponovna uporaba informacij'], keys: [], urls: ['https://valpovo.hr/pristup-informacijama/'] },
   // Upis u vrtić — gradski DV Maza pokrivaju odluke u glasnicima (vektor), a privatni
   // DV Moj Bambi ima zasebnu stranicu upisa.
+  // Raspored pokopa (Urbanizam): samo aktualni ispraćaji (lib/ingest/pokopi.ts)
+  { patterns: ['pokop', 'sahran', 'ispraćaj', 'ispracaj', 'sprovod', 'smrtovnic', 'osmrtnic', 'preminu', ' umro', ' umrla', 'ukop'], keys: [], urls: ['https://www.urbanizam-valpovo.hr/raspored-sahrana-2/'] },
+  // Prijava komunalnih kvarova (javna rasvjeta, ceste, redari) — kontakti Upravnog odjela
+  { patterns: ['rasvjet', 'lampa ne', 'ne svijetli', 'komunalni redar', 'komunalnog redar', 'udarn', 'rupa na cest', 'oštećen', 'ostecen', 'prijavit kvar', 'prijaviti kvar', 'prijava kvar', 'komunaln'], keys: [], urls: ['https://valpovo.hr/upravni-odjeli-i-sluzbe/upravni-odjel-za-komunalne-i-stambene-djelatnosti/'] },
+  // Dežurne ljekarne (vikend/blagdan) — rasporedi lanca ljekarni
+  { patterns: ['dežurn', 'dezurn'], keys: [], urls: ['https://ljekarne-srce.hr/ljekarne/dnevna-dezurstva/', 'https://ljekarne-srce.hr/ljekarne/ljekarna-valpovo/'] },
   { patterns: ['vrtić', 'vrtic', 'upis djeteta', 'upisati dijete', 'predškol', 'predskol'], keys: [], urls: ['https://mojbambi.hr/upisi/'] },
 ];
 
@@ -537,7 +543,7 @@ async function fetchLatestCouncilChunks(
 // Upiti o NATJEČAJIMA / javnim pozivima ("ima li raspisanog natječaja", "natječaj za posao"):
 // vektor pogađa stare natječaje (isti tekst svake godine), pa dovlačimo i natječaje
 // objavljene u zadnjih NATJECAJ_DAYS dana, najnovije prvo. Rok procjenjuje model (pravilo 7b).
-const NATJECAJ_PATTERNS = ['natječa', 'natjeca', 'javni poziv', 'javnog poziva', 'javne pozive', 'oglas za', 'zapošljavanj', 'zaposljavanj'];
+const NATJECAJ_PATTERNS = ['natječa', 'natjeca', 'javni poziv', 'javnog poziva', 'javne pozive', 'oglas za', 'zapošljavanj', 'zaposljavanj', 'potpor', 'poticaj', 'subvencij', 'bespovratn'];
 const NATJECAJ_DAYS = 120;
 
 function isNatjecajQuery(query: string): boolean {
