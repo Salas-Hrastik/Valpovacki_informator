@@ -15,6 +15,7 @@ import { config } from '@/lib/config';
 import { SYSTEM_PROMPT_HR, buildUserPrompt } from '@/lib/prompt';
 import { retrieve, uniqueSources } from '@/lib/retrieval';
 import { supabaseAdmin } from '@/lib/supabase';
+import { uredajIz } from '@/lib/analitika';
 import { suggestionText, verifySuggestion } from '@/lib/suggestion';
 
 export const runtime = 'nodejs';
@@ -176,6 +177,9 @@ export async function POST(req: Request): Promise<Response> {
             sources,
             durationMs: Date.now() - startedAt,
             userHash: anonymize(ip),
+            zemlja: req.headers.get('x-vercel-ip-country')?.slice(0, 2) || null,
+            uredaj: uredajIz(req.headers.get('user-agent')),
+            redniBroj: Math.min(messages.filter((m) => m.role === 'user').length, 999),
           }).catch((e) => console.error('[chat] Zapis razgovora nije uspio:', e));
         }
       },
@@ -291,15 +295,31 @@ async function logConversation(entry: {
   sources: object[];
   durationMs: number;
   userHash: string;
+  zemlja: string | null;
+  uredaj: string | null;
+  redniBroj: number;
 }): Promise<void> {
-  await supabaseAdmin().from('conversation_logs').insert({
+  const osnovno = {
     question: entry.question,
     answer: entry.answer,
     sources: entry.sources,
     duration_ms: entry.durationMs,
     model: config.claudeModel,
     user_hash: entry.userHash,
+  };
+  const sb = supabaseAdmin();
+  // Analitička obilježja (supabase/migracija-analitika.sql). Ako migracija još nije
+  // pokrenuta (nema stupaca), zapis se sprema bez njih — razgovor se nikad ne gubi.
+  const { error } = await sb.from('conversation_logs').insert({
+    ...osnovno,
+    zemlja: entry.zemlja,
+    uredaj: entry.uredaj,
+    redni_broj: entry.redniBroj,
   });
+  if (error) {
+    const { error: e2 } = await sb.from('conversation_logs').insert(osnovno);
+    if (e2) throw e2;
+  }
 }
 
 async function fetchCurrentWeather(): Promise<string | undefined> {
