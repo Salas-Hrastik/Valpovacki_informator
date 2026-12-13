@@ -490,7 +490,7 @@ const SERVICE_TOPICS: { patterns: string[]; keys: string[]; urls?: string[]; obr
   // Raspored pokopa (Urbanizam): samo aktualni ispraćaji (lib/ingest/pokopi.ts)
   { patterns: ['pokop', 'sahran', 'ispraćaj', 'ispracaj', 'sprovod', 'smrtovnic', 'osmrtnic', 'preminu', ' umro', ' umrla', 'ukop'], keys: [], urls: ['https://www.urbanizam-valpovo.hr/raspored-sahrana-2/'] },
   // Prijava komunalnih kvarova (javna rasvjeta, ceste, redari) — kontakti Upravnog odjela
-  { patterns: ['rasvjet', 'lampa ne', 'ne svijetli', 'komunalni redar', 'komunalnog redar', 'udarn', 'rupa na cest', 'oštećen', 'ostecen', 'prijavit kvar', 'prijaviti kvar', 'prijava kvar', 'komunaln'], keys: [], urls: ['https://valpovo.hr/upravni-odjeli-i-sluzbe/upravni-odjel-za-komunalne-i-stambene-djelatnosti/'] },
+  { patterns: ['rasvjet', 'lampa ne', 'ne svijetli', 'komunalni redar', 'komunalnog redar', 'udarn', 'rupa na cest', 'rupu na cest', 'rupe na cest', 'rupama na cest', 'kolnik', 'nogostup', 'pločnik', 'plocnik', 'komunalni nered', 'komunalnog nered', 'oštećen', 'ostecen', 'prijavit kvar', 'prijaviti kvar', 'prijava kvar', 'komunaln'], keys: [], urls: ['https://valpovo.hr/upravni-odjeli-i-sluzbe/upravni-odjel-za-komunalne-i-stambene-djelatnosti/', 'https://valpovo.hr/gospodarenje-otpadom/prijava-komunalnog-nereda/'] },
   // Dežurne ljekarne (vikend/blagdan) — rasporedi lanca ljekarni
   { patterns: ['dežurn', 'dezurn'], keys: [], urls: ['https://ljekarne-srce.hr/ljekarne/dnevna-dezurstva/', 'https://ljekarne-srce.hr/ljekarne/ljekarna-valpovo/'] },
   { patterns: ['vrtić', 'vrtic', 'upis djeteta', 'upisati dijete', 'predškol', 'predskol'], keys: [], urls: ['https://mojbambi.hr/upisi/'] },
