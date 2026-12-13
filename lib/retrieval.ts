@@ -103,7 +103,12 @@ export async function retrieve(
           // Popisi su abecedno po mjestima: zaglavlje + isječci koji spominju Valpovo/naselja
           // (inače rerank zadrži samo prvi isječak, a Valpovo je pri kraju popisa).
           const all = await chunksByUrlPattern(`%hep.hr/plin/UserDocsImages/popisi/%${hepPopis(query)}%`, 30);
-          return all.filter((c, i) => i === 0 || /valpov|ladimirev|\bnard|\bšag|harkanov|ivanovc|zelčin|marjanč/i.test(c.text));
+          return all
+            .filter((c, i) => i === 0 || /valpov|ladimirev|\bnard|\bšag|harkanov|ivanovc|zelčin|marjanč/i.test(c.text))
+            .map((c) => {
+              const redovi = valpovstinaRedovi(c.text);
+              return redovi.length ? { ...c, text: `REDOVI ZA VALPOVŠTINU (mjesto — tvrtka, adresa, kontakt, marke):\n${redovi.join('\n')}\n\n${c.text}` } : c;
+            });
         })
       : null,
     natjecaji: isNatjecajQuery(query)
@@ -375,6 +380,27 @@ const ZUPA_PATTERNS = [
   'župa valpovo', 'zupa valpovo',
 ];
 /** Koji HEP-ov popis (PDF) odgovara pitanju — cijeli popis, jer su mjesta abecedno. */
+// HEP-ovi PDF popisi nemaju razmake između stupaca ("Lampart ValpovoMontis, obrtTina Ujevića61…"),
+// pa model zna pogrešno pročitati kojem mjestu red pripada. Izdvajamo redove za mjesta Valpovštine.
+const VALPOVSTINA_MJESTA = ['Valpovo', 'Ladimirevci', 'Nard', 'Šag', 'Harkanovci', 'Ivanovci', 'Zelčin', 'Marjančaci'];
+function valpovstinaRedovi(text: string): string[] {
+  const out: string[] = [];
+  for (const m of VALPOVSTINA_MJESTA) {
+    const re = new RegExp(`${m}(?=[A-ZČĆŠŽĐ])(.+?)(?= [A-ZČĆŠŽĐ][a-zčćšžđ]+(?: [A-ZČĆŠŽĐ][a-zčćšžđ]+)*[A-ZČĆŠŽĐ][a-zčćšžđ]|$)`, 'g');
+    for (const r of text.matchAll(re)) {
+      const red = r[1]
+        .trim()
+        .replace(/(obrt|d\.o\.o\.)(?=[A-ZČĆŠŽĐ])/, '$1; ')
+        .replace(/(\d+[a-zA-Z]?)(3\d{4})/, ' $1; $2; ')
+        .replace(/(0\d{1,2} \d{3} \d{3})(0\d{2} \d{3} \d{3,4})/, 'tel. $1; mob. $2')
+        .replace(/-(?=[A-ZČĆŠŽĐ])/, '; marke: ')
+        .replace(/\s+/g, ' ');
+      out.push(`- ${m} — ${red}`);
+    }
+  }
+  return out;
+}
+
 function hepPopis(query: string): string {
   const q = query.toLowerCase();
   if (/dimnjač|dimnjac/.test(q)) return 'dimnjac';
