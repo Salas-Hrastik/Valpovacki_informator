@@ -74,16 +74,39 @@ export function chunkText(
 }
 
 function splitBySentences(paragraph: string, maxChars: number): string[] {
-  const sentences = paragraph.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) ?? [paragraph];
+  // Dijeljenje NA granicama rečenica/redaka — nijedan znak se ne gubi. (Raniji regex
+  // `match()` tiho je odbacivao tekst bez ". " — npr. tablice u PDF-ovima "d.o.o.Tina…",
+  // pa je od popisa od 11 000 znakova ostajalo 600.)
+  const pieces = paragraph.split(/(?<=[.!?])\s+|\n+/).filter((x) => x.trim());
   const parts: string[] = [];
   let buf = '';
-  for (const s of sentences) {
-    if (buf.length + s.length > maxChars && buf) {
-      parts.push(buf.trim());
-      buf = '';
+  const push = (t: string) => {
+    if (t.trim()) parts.push(t.trim());
+  };
+  for (const piece of pieces) {
+    // Komad bez ijedne granice dulji od isječka → tvrdo rezanje po riječima.
+    const segs = piece.length > maxChars ? hardSplit(piece, maxChars) : [piece];
+    for (const s of segs) {
+      if (buf.length + s.length + 1 > maxChars && buf) {
+        push(buf);
+        buf = '';
+      }
+      buf += (buf ? ' ' : '') + s;
     }
-    buf += s;
   }
-  if (buf.trim()) parts.push(buf.trim());
+  push(buf);
   return parts;
+}
+
+function hardSplit(text: string, maxChars: number): string[] {
+  const out: string[] = [];
+  let rest = text;
+  while (rest.length > maxChars) {
+    let cut = rest.lastIndexOf(' ', maxChars);
+    if (cut < maxChars / 2) cut = maxChars;
+    out.push(rest.slice(0, cut));
+    rest = rest.slice(cut).trimStart();
+  }
+  if (rest) out.push(rest);
+  return out;
 }

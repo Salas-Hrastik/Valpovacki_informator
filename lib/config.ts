@@ -54,6 +54,9 @@ const ALLOWED_HOSTS_DEFAULT = [
   // valpovstina.info — NESLUŽBENI regionalni portal, SEKUNDARNI izvor: samo aktualne
   // objave o Valpovu (lib/ingest/valpovstina.ts, dnevno). Ne crawla se.
   'valpovstina.info',
+  // HEP-Plin d.o.o. — distributer plina (Pogon Valpovo): samo stranice /plin/, mjesečno
+  // (lib/ingest/hepPlin.ts, /api/ingest?scope=hep-plin). Ne crawla se.
+  'www.hep.hr', 'hep.hr',
 ];
 
 // Sitemapovi (nove ustanove prve, valpovo zadnji). Nepostojeći se preskaču.

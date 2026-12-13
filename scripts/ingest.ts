@@ -167,7 +167,9 @@ async function prune(apply: boolean): Promise<void> {
       // valpovstina.info sinkronizira lib/ingest/valpovstina.ts (briše istekle objave)
       !d.url.startsWith('https://valpovstina.info/') &&
       // raspored pokopa sinkronizira lib/ingest/pokopi.ts
-      !d.url.includes('raspored-sahrana'),
+      !d.url.includes('raspored-sahrana') &&
+      // HEP-Plin: mjesečni uvoz (lib/ingest/hepPlin.ts), nije u sitemap-korpusu
+      !/^https:\/\/(www\.)?hep\.hr\//.test(d.url),
   );
   const stale = staleRows.map((d) => d.url);
   console.log(`[prune] U bazi: ${existing.length} | zadržati: ${existing.length - stale.length} | za brisanje: ${stale.length}\n`);

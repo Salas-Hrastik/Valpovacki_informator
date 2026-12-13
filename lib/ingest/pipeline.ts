@@ -54,8 +54,8 @@ interface ChunkRow { chunk_index: number; text: string; tokens_est: number; embe
 // Granice jedne serije pri spremanju: najviše isječaka i ukupnih znakova po pozivu
 // baze. Veliki dokumenti (Službeni glasnik ~450 isječaka, izvješća s dugim tablicama)
 // u jednom RPC-u premaše statement timeout; zato ih spremamo u serijama.
-const STORE_BATCH = 60;
-const STORE_BATCH_CHARS = 40_000;
+const STORE_BATCH = Number(process.env.STORE_BATCH) || 60;
+const STORE_BATCH_CHARS = Number(process.env.STORE_BATCH_CHARS) || 40_000;
 
 function storeBatches(chunks: ChunkRow[]): ChunkRow[][] {
   const out: ChunkRow[][] = [];
@@ -80,7 +80,7 @@ function storeBatches(chunks: ChunkRow[]): ChunkRow[][] {
  * ostale serije izravno u tablice, i tek na kraju pravi content_hash — ako se
  * spremanje prekine, idući prolaz vidi drugi hash i dokument ponovno obradi.
  */
-async function storeDocument(sb: Sb, doc: Record<string, string>, chunks: ChunkRow[]): Promise<void> {
+export async function storeDocument(sb: Sb, doc: Record<string, string>, chunks: ChunkRow[]): Promise<void> {
   const [first = [], ...rest] = storeBatches(chunks);
   const big = rest.length > 0;
   const { data: docId, error } = await sb.rpc('upsert_document_with_chunks', {
@@ -268,7 +268,8 @@ export async function runIngest(
         }
         if (config.ocrImagesEnabled) {
           for (const link of extractImageLinks(resource.html, url)) {
-            if (isAllowedHost(link) && !isOldArchiveUrl(link)) discoveredImages.add(link);
+            // HEP-Plin: slike su fotografije vijesti, ne plakati — bez OCR-a
+            if (isAllowedHost(link) && !isOldArchiveUrl(link) && !/\/\/(www\.)?hep\.hr\//.test(link)) discoveredImages.add(link);
           }
         }
       }
