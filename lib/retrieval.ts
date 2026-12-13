@@ -97,6 +97,15 @@ export async function retrieve(
     council: isCouncilQuery(query)
       ? start('dohvat sjednica Gradskog vijeća', () => fetchLatestCouncilChunks(sb, 3, 4, threshold))
       : null,
+    // Plin: ovlašteni serviseri, izvođači, ispitivači, projektanti, dimnjačari — HEP-ovi popisi (PDF)
+    plinPopisi: /plin/i.test(query) && /servis|izvođ|izvod|ispitiv|projektant|dimnjač|dimnjac|ovlašten|ovlasten/i.test(query)
+      ? start('dohvat HEP popisa ovlaštenih', async () => {
+          // Popisi su abecedno po mjestima: zaglavlje + isječci koji spominju Valpovo/naselja
+          // (inače rerank zadrži samo prvi isječak, a Valpovo je pri kraju popisa).
+          const all = await chunksByUrlPattern(`%hep.hr/plin/UserDocsImages/popisi/%${hepPopis(query)}%`, 30);
+          return all.filter((c, i) => i === 0 || /valpov|ladimirev|\bnard|\bšag|harkanov|ivanovc|zelčin|marjanč/i.test(c.text));
+        })
+      : null,
     natjecaji: isNatjecajQuery(query)
       ? start('dohvat aktualnih natječaja', () => fetchRecentNatjecajChunks(sb, threshold))
       : null,
@@ -177,6 +186,7 @@ export async function retrieve(
   await applyExtra(extras.svc, true);
   await applyExtra(extras.council, true);
   await applyExtra(extras.natjecaji, true);
+  await applyExtra(extras.plinPopisi, true);
   await applyExtra(extras.programs, true);
   await applyExtra(extras.otpad, true);
 
@@ -364,6 +374,16 @@ const ZUPA_PATTERNS = [
   'sveti tjedan', 'uskrs', 'blagdan', 'advent', 'božić', 'bozic',
   'župa valpovo', 'zupa valpovo',
 ];
+/** Koji HEP-ov popis (PDF) odgovara pitanju — cijeli popis, jer su mjesta abecedno. */
+function hepPopis(query: string): string {
+  const q = query.toLowerCase();
+  if (/dimnjač|dimnjac/.test(q)) return 'dimnjac';
+  if (/ispitiv/.test(q)) return 'ispitivac';
+  if (/projektant/.test(q)) return 'projektant';
+  if (/izvođ|izvod|instalater|priključ|prikljuc/.test(q)) return 'izvodac';
+  return 'Serviseri';
+}
+
 const SECONDARY_MAX = 3;
 
 const ZUPA_VALPOVO_URLS = [
@@ -491,6 +511,8 @@ const SERVICE_TOPICS: { patterns: string[]; keys: string[]; urls?: string[]; obr
   { patterns: ['pokop', 'sahran', 'ispraćaj', 'ispracaj', 'sprovod', 'smrtovnic', 'osmrtnic', 'preminu', ' umro', ' umrla', 'ukop'], keys: [], urls: ['https://www.urbanizam-valpovo.hr/raspored-sahrana-2/'] },
   // Prijava komunalnih kvarova (javna rasvjeta, ceste, redari) — kontakti Upravnog odjela
   { patterns: ['rasvjet', 'lampa ne', 'ne svijetli', 'komunalni redar', 'komunalnog redar', 'udarn', 'rupa na cest', 'rupu na cest', 'rupe na cest', 'rupama na cest', 'kolnik', 'nogostup', 'pločnik', 'plocnik', 'komunalni nered', 'komunalnog nered', 'oštećen', 'ostecen', 'prijavit kvar', 'prijaviti kvar', 'prijava kvar', 'komunaln'], keys: [], urls: ['https://valpovo.hr/upravni-odjeli-i-sluzbe/upravni-odjel-za-komunalne-i-stambene-djelatnosti/', 'https://valpovo.hr/gospodarenje-otpadom/prijava-komunalnog-nereda/'] },
+  // Plin (HEP-Plin d.o.o., Pogon Valpovo): kontakti, hitne intervencije, očitanje, cijene, prekidi
+  { patterns: ['plin', 'hep ', 'hep-', 'plinomjer', 'očitanj', 'ocitanj', 'curenje plina', 'miris plina'], keys: [], urls: ['https://www.hep.hr/plin/kontakt/40', 'https://www.hep.hr/plin/pristup-mrezi/hitne-intervencije/1860', 'https://www.hep.hr/plin/korisnici/ocitanje-potrosnje-plina/9429', 'https://www.hep.hr/plin/prekid-isporuke-plina/1648'] },
   // Dežurne ljekarne (vikend/blagdan) — rasporedi lanca ljekarni
   { patterns: ['dežurn', 'dezurn'], keys: [], urls: ['https://ljekarne-srce.hr/ljekarne/dnevna-dezurstva/', 'https://ljekarne-srce.hr/ljekarne/ljekarna-valpovo/'] },
   { patterns: ['vrtić', 'vrtic', 'upis djeteta', 'upisati dijete', 'predškol', 'predskol'], keys: [], urls: ['https://mojbambi.hr/upisi/'] },

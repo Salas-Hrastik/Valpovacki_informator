@@ -6,6 +6,7 @@
  *    izvora o Valpovu uz kratak prozor svježine (dailyFreshDays). Novi sadržaj
  *    ima prioritet; veliki se korpus osvježava rotacijom kroz uzastopna pokretanja.
  *  - Nedjeljom 02:00 UTC: bez parametra — veliki prolaz svih izvora (rezerva).
+ *  - 2. u mjesecu 04:00 UTC: ?scope=hep-plin — stranice HEP-Plina za kupce (plin).
  *  - Svaka 2 sata 05–21 UTC: ?scope=valpovstina — samo aktualne objave s
  *    valpovstina.info (najave i obavijesti mijenjaju se tijekom dana).
  *  Oba prolaza najprije sinkroniziraju bazu turističkog vodiča (JSON s
@@ -26,6 +27,7 @@ import { runIngest } from '@/lib/ingest/pipeline';
 import { fetchTouristDb, syncTouristDocs, type TouristSyncStats } from '@/lib/ingest/tourist';
 import { syncValpovstina, type ValpovstinaSyncStats } from '@/lib/ingest/valpovstina';
 import { syncPokopi } from '@/lib/ingest/pokopi';
+import { hepPlinUrls } from '@/lib/ingest/hepPlin';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -56,6 +58,15 @@ async function handle(req: Request): Promise<Response> {
   // osvježava rotacijom kroz uzastopna pokretanja.
   const params = new URL(req.url).searchParams;
   const scope = params.get('scope');
+
+  // scope=hep-plin → mjesečno: stranice HEP-Plina za kupce (popis iz izbornika naslovnice)
+  if (scope === 'hep-plin') {
+    const urls = await hepPlinUrls();
+    const stats = await runIngest({ deadlineMs: 280_000, onlyUrls: urls });
+    return new Response(JSON.stringify({ ok: true, scope, urls: urls.length, stats }), {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
 
   // scope=valpovstina → SAMO sinkronizacija valpovstina.info (svaka 2 sata, 6–22 h):
   // najave (prekidi struje, događanja) mijenjaju se tijekom dana. Lagano, bez crawla.
