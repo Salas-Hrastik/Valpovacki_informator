@@ -9,7 +9,8 @@
  *  - 2. u mjesecu 04:00 UTC: ?scope=hep-plin — stranice HEP-Plina za kupce (plin).
  *  - 2. u mjesecu 05:00 UTC: ?scope=hep-ods — HEP ODS / Elektroslavonija (struja), najčešća pitanja.
  *  - Svaki dan 04:30 UTC: ?scope=otpad — Urbanizam d.o.o.: raspored odvoza, blagdanske
- *    obavijesti, reciklažno dvorište, glomazni otpad, cjenik (aktualni PDF-ovi).
+ *    obavijesti, reciklažno dvorište, glomazni otpad, cjenik (aktualni PDF-ovi); za novi PDF
+ *    raspored Claude jednom očita obojeni kalendar (lib/ingest/otpadKalendar.ts).
  *  - 2. u mjesecu 06:00 UTC: ?scope=vodovod — Vodovod-Osijek, Podružnica Valpovo (voda), cjenik.
  *    Obavijesti o prekidima vode u Valpovu osvježavaju se svaka 2 sata uz valpovstina.info.
  *  - Svaka 2 sata 05–21 UTC: ?scope=valpovstina — samo aktualne objave s
@@ -35,6 +36,7 @@ import { syncPokopi } from '@/lib/ingest/pokopi';
 import { hepPlinUrls } from '@/lib/ingest/hepPlin';
 import { HEP_ODS_URLS } from '@/lib/ingest/hepOds';
 import { otpadUrls } from '@/lib/ingest/otpad';
+import { syncOtpadKalendar } from '@/lib/ingest/otpadKalendar';
 import { syncVodovodObavijesti, syncVodovodStranice } from '@/lib/ingest/vodovod';
 
 export const runtime = 'nodejs';
@@ -71,8 +73,10 @@ async function handle(req: Request): Promise<Response> {
   // scope=otpad → dnevno: aktualni rasporedi i obavijesti o odvozu otpada (Urbanizam d.o.o.)
   if (scope === 'otpad') {
     const urls = await otpadUrls();
-    const stats = await runIngest({ deadlineMs: 280_000, onlyUrls: urls, discover: false });
-    return new Response(JSON.stringify({ ok: true, scope, urls: urls.length, stats }), {
+    const stats = await runIngest({ deadlineMs: 200_000, onlyUrls: urls, discover: false });
+    // Novi PDF raspored → Claude jednom očita obojeni kalendar (datume po zonama).
+    const kalendar = await syncOtpadKalendar(urls);
+    return new Response(JSON.stringify({ ok: true, scope, urls: urls.length, stats, kalendar }), {
       headers: { 'Content-Type': 'application/json' },
     });
   }
