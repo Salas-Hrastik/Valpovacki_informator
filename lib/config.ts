@@ -58,6 +58,8 @@ const ALLOWED_HOSTS_DEFAULT = [
   // (lib/ingest/hepPlin.ts, /api/ingest?scope=hep-plin) i HEP ODS — struja, Elektroslavonija
   // (lib/ingest/hepOds.ts, ?scope=hep-ods, zatvoren popis stranica). Ne crawla se.
   'www.hep.hr', 'hep.hr',
+  // Vodovod-Osijek d.o.o., Podružnica Valpovo — voda (lib/ingest/vodovod.ts, ?scope=vodovod). Ne crawla se.
+  'vodovod.com', 'www.vodovod.com',
 ];
 
 // Sitemapovi (nove ustanove prve, valpovo zadnji). Nepostojeći se preskaču.

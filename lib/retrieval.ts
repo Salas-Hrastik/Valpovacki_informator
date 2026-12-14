@@ -542,6 +542,8 @@ const SERVICE_TOPICS: { patterns: string[]; keys: string[]; urls?: string[]; obr
   // Struja (HEP ODS, Elektroslavonija Osijek — Terenska jedinica Valpovo): kontakti i prijava kvara,
   // česta pitanja, očitanje brojila, tarife, priključak, sunčane elektrane, isključenja
   { patterns: ['struj', 'elektr', 'brojil', 'hep ods', 'ods ', 'nestanak', 'nestalo', 'isključen', 'iskljucen', 'isključenj', 'dalekovod', 'solarn', 'sunčan', 'suncan', 'fotonapon', 'samoopskrb', 'vlastitom proizvodnjom', 'tarifn', 'kwh'], keys: [], urls: ['https://www.hep.hr/ods/pristup-mrezi/distribucijska-podrucja-25/elektroslavonija-osijek/85', 'https://www.hep.hr/ods/korisnici/cesta-pitanja/32', 'https://www.hep.hr/ods/korisnici/kucanstvo/ocitanje-brojila/30'] },
+  // Voda (Vodovod-Osijek, Podružnica Valpovo): kontakti, prijava kvara, vodomjer, cjenik, prekidi
+  { patterns: [' voda ', ' vode ', ' vodu ', ' vodom ', 'pitk', 'vodomjer', 'vodovod', 'kanalizacij', 'odvodnj', 'septič', 'septic', 'cijev pukla', 'puknuć', 'pukla cijev'], keys: [], urls: ['https://vodovod.com/podruznica-valpovo', 'https://vodovod.com/cesto-postavljena-pitanja', 'https://vodovod.com/cjenik#grad-valpovo'] },
   // Dežurne ljekarne (vikend/blagdan) — rasporedi lanca ljekarni
   { patterns: ['dežurn', 'dezurn'], keys: [], urls: ['https://ljekarne-srce.hr/ljekarne/dnevna-dezurstva/', 'https://ljekarne-srce.hr/ljekarne/ljekarna-valpovo/'] },
   { patterns: ['vrtić', 'vrtic', 'upis djeteta', 'upisati dijete', 'predškol', 'predskol'], keys: [], urls: ['https://mojbambi.hr/upisi/'] },
