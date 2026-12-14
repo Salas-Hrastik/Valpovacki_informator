@@ -168,7 +168,7 @@ async function prune(apply: boolean): Promise<void> {
       !d.url.startsWith('https://valpovstina.info/') &&
       // raspored pokopa sinkronizira lib/ingest/pokopi.ts
       !d.url.includes('raspored-sahrana') &&
-      // HEP-Plin: mjesečni uvoz (lib/ingest/hepPlin.ts), nije u sitemap-korpusu
+      // HEP-Plin i HEP ODS: mjesečni uvoz (lib/ingest/hepPlin.ts, hepOds.ts), nije u sitemap-korpusu
       !/^https:\/\/(www\.)?hep\.hr\//.test(d.url),
   );
   const stale = staleRows.map((d) => d.url);

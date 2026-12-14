@@ -9,6 +9,7 @@ import { config } from '../config';
 import { chunkText } from '../chunking';
 import { embedTexts, l2norm } from '../embeddings';
 import { supabaseAdmin } from '../supabase';
+import { isHepOdsUrl } from './hepOds';
 import { discoverWpMediaPdfs, fetchResource, gatherUrls, isAllowedHost, isOldArchiveUrl, normalizeUrl, sleep } from './crawler';
 import {
   extractFromHtml,
@@ -263,7 +264,7 @@ export async function runIngest(
       // Otkrivanje PDF i slikovnih poveznica na stranici (proračuni, odluke,
       // zapisnici, plakati s datumima manifestacija…)
       if (resource.contentType === 'html' && resource.html) {
-        for (const link of extractPdfLinks(resource.html, url)) {
+        for (const link of isHepOdsUrl(url) ? [] : extractPdfLinks(resource.html, url)) {
           if (isAllowedHost(link) && !isOldArchiveUrl(link)) discoveredPdfs.add(link);
         }
         if (config.ocrImagesEnabled) {
