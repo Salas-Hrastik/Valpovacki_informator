@@ -8,6 +8,8 @@
  *  - Nedjeljom 02:00 UTC: bez parametra — veliki prolaz svih izvora (rezerva).
  *  - 2. u mjesecu 04:00 UTC: ?scope=hep-plin — stranice HEP-Plina za kupce (plin).
  *  - 2. u mjesecu 05:00 UTC: ?scope=hep-ods — HEP ODS / Elektroslavonija (struja), najčešća pitanja.
+ *  - Svaki dan 04:30 UTC: ?scope=otpad — Urbanizam d.o.o.: raspored odvoza, blagdanske
+ *    obavijesti, reciklažno dvorište, glomazni otpad, cjenik (aktualni PDF-ovi).
  *  - 2. u mjesecu 06:00 UTC: ?scope=vodovod — Vodovod-Osijek, Podružnica Valpovo (voda), cjenik.
  *    Obavijesti o prekidima vode u Valpovu osvježavaju se svaka 2 sata uz valpovstina.info.
  *  - Svaka 2 sata 05–21 UTC: ?scope=valpovstina — samo aktualne objave s
@@ -32,6 +34,7 @@ import { syncValpovstina, type ValpovstinaSyncStats } from '@/lib/ingest/valpovs
 import { syncPokopi } from '@/lib/ingest/pokopi';
 import { hepPlinUrls } from '@/lib/ingest/hepPlin';
 import { HEP_ODS_URLS } from '@/lib/ingest/hepOds';
+import { otpadUrls } from '@/lib/ingest/otpad';
 import { syncVodovodObavijesti, syncVodovodStranice } from '@/lib/ingest/vodovod';
 
 export const runtime = 'nodejs';
@@ -65,6 +68,15 @@ async function handle(req: Request): Promise<Response> {
   const scope = params.get('scope');
 
   // scope=hep-plin → mjesečno: stranice HEP-Plina za kupce (popis iz izbornika naslovnice)
+  // scope=otpad → dnevno: aktualni rasporedi i obavijesti o odvozu otpada (Urbanizam d.o.o.)
+  if (scope === 'otpad') {
+    const urls = await otpadUrls();
+    const stats = await runIngest({ deadlineMs: 280_000, onlyUrls: urls, discover: false });
+    return new Response(JSON.stringify({ ok: true, scope, urls: urls.length, stats }), {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   // scope=vodovod → mjesečno, nakon struje: Vodovod-Osijek (Podružnica Valpovo) + cjenik
   if (scope === 'vodovod') {
     const stranice = await syncVodovodStranice();

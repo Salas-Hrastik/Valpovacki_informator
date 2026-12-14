@@ -224,6 +224,14 @@ export async function retrieve(
     candidates.splice(0, candidates.length, ...kept);
   }
 
+  // 3h) Blagdanske obavijesti o odvozu otpada (Urbanizam) iz prošlih godina: ako su svi
+  // datumi u isječku prošli, obavijest ne vrijedi — model bi je inače ponudio kao aktualnu.
+  if (!isPastQuery(query)) {
+    const danas = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zagreb' }).format(new Date());
+    const kept = candidates.filter((c) => !isStaleHolidayNotice(c, danas));
+    candidates.splice(0, candidates.length, ...kept);
+  }
+
   const ordered = await rerankChunks(query, candidates, Math.min(candidates.length, topK + 4));
 
   // 5) Deduplikacija po URL-u (najviše 3 isječka) + proračun konteksta, u redoslijedu
@@ -624,6 +632,15 @@ const foldKey = (s: string) => foldHr(s).replace(/[^a-z0-9]+/g, ' ').trim();
  * Uklanja dokumente koji zatvaraju natječaj i natječaje na koje se odnose (prepoznaje ih
  * po zajedničkim ključnim riječima naziva datoteke, npr. "advent valpovu 2026").
  */
+/** Urbanizamova blagdanska obavijest čiji su svi navedeni datumi prije današnjeg. */
+function isStaleHolidayNotice(c: RetrievedChunk, danas: string): boolean {
+  if (!/urbanizam-valpovo\.hr\/.*(praznik|blagdan|bozicn)/i.test(c.url)) return false;
+  const datumi = [...c.text.matchAll(/(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})/g)].map(
+    (m) => `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`,
+  );
+  return datumi.length > 0 && datumi.every((d) => d < danas);
+}
+
 function dropClosedNatjecaji(chunks: RetrievedChunk[]): RetrievedChunk[] {
   const closingUrls = new Set<string>();
   const closedKeys: string[][] = [];
