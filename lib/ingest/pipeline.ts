@@ -130,6 +130,8 @@ export async function runIngest(
     deadlineMs?: number;
     onlyUrls?: string[];
     onlyHosts?: string[];
+    /** false → bez otkrivanja PDF-ova i slika na obrađenim stranicama (ciljani dnevni prolazi). */
+    discover?: boolean;
     freshDays?: number;
   } = {},
 ): Promise<IngestStats> {
@@ -263,7 +265,7 @@ export async function runIngest(
 
       // Otkrivanje PDF i slikovnih poveznica na stranici (proračuni, odluke,
       // zapisnici, plakati s datumima manifestacija…)
-      if (resource.contentType === 'html' && resource.html) {
+      if (resource.contentType === 'html' && resource.html && opts.discover !== false) {
         for (const link of isHepOdsUrl(url) ? [] : extractPdfLinks(resource.html, url)) {
           if (isAllowedHost(link) && !isOldArchiveUrl(link)) discoveredPdfs.add(link);
         }

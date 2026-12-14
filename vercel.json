@@ -17,6 +17,10 @@
       "schedule": "0 5-21/2 * * *"
     },
     {
+      "path": "/api/ingest?scope=otpad",
+      "schedule": "30 4 * * *"
+    },
+    {
       "path": "/api/ingest?scope=hep-plin",
       "schedule": "0 4 2 * *"
     },
