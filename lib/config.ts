@@ -55,7 +55,8 @@ const ALLOWED_HOSTS_DEFAULT = [
   // objave o Valpovu (lib/ingest/valpovstina.ts, dnevno). Ne crawla se.
   'valpovstina.info',
   // HEP-Plin d.o.o. — distributer plina (Pogon Valpovo): samo stranice /plin/, mjesečno
-  // (lib/ingest/hepPlin.ts, /api/ingest?scope=hep-plin). Ne crawla se.
+  // (lib/ingest/hepPlin.ts, /api/ingest?scope=hep-plin) i HEP ODS — struja, Elektroslavonija
+  // (lib/ingest/hepOds.ts, ?scope=hep-ods, zatvoren popis stranica). Ne crawla se.
   'www.hep.hr', 'hep.hr',
 ];
 
