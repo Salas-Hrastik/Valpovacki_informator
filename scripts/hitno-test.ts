@@ -30,6 +30,12 @@ const HITNO: [string, HitnaVrsta | null][] = [
   ['Gdje mogu kupiti plinske boce?', null],
   ['Ima li najavljenih prekida vode?', null],
   ['Ne radi javna rasvjeta u mojoj ulici', null],
+  ['Koji su brojevi za kvar struje, vode i plina?', 'vise'],
+  ['Nemam vode ni struje u kući, koga da zovem?', 'vise'],
+  ['Dežurni brojevi za plin i struju', 'vise'],
+  ['Osjetim plin, a nema ni struje', 'plin-miris'],
+  ['Koliko košta struja, a koliko plin?', null],
+  ['Gdje se plaćaju računi za vodu i struju?', null],
 ];
 const UPITI: [string[], string][] = [
   [['Što se događa danas?', 'Imaš li možda program tog događaja?'], 'Što se događa danas? Imaš li možda program tog događaja?'],
