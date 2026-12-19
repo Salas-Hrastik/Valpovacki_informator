@@ -16,7 +16,7 @@
 import crypto from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { supabaseAdmin } from '@/lib/supabase';
-import { domenaIz, ishodIz, jezikIz, temaIz } from '@/lib/analitika';
+import { domenaIz, ishodIz, jezikIz, temaIz, TESTNI_KORISNICI } from '@/lib/analitika';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -153,6 +153,7 @@ async function dohvati(od: string, doD: string): Promise<Red[]> {
     const { data, error } = await sb
       .from('conversation_logs')
       .select('*')
+      .or(`user_hash.is.null,user_hash.not.in.(${TESTNI_KORISNICI.join(',')})`)
       .gte('created_at', odT)
       .lt('created_at', doT)
       .order('created_at', { ascending: true })

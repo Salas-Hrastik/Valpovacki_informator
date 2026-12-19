@@ -11,6 +11,10 @@ import Anthropic from '@anthropic-ai/sdk';
 import { config } from './config';
 import type { RetrievedChunk } from './retrieval';
 
+/** Parametri za brze pomoćne pozive: Haiku 5.x bez razmišljanja (ne prima temperature). */
+export const brziParametri = (model: string): object =>
+  model.startsWith('claude-haiku-5') ? { thinking: { type: 'disabled' }, output_config: { effort: 'low' } } : { temperature: 0 };
+
 const SNIPPET_CHARS = 450; // koliko teksta po kandidatu šaljemo rerankeru
 const RERANK_TIMEOUT_MS = 8000; // gornja granica čekanja; nakon toga izvorni poredak
 
@@ -30,13 +34,14 @@ export async function rerankChunks(
     const msg = await anthropic.messages.create(
       {
         model: config.rerankModel,
-        max_tokens: 80,
+        max_tokens: 120,
+        ...brziParametri(config.rerankModel),
         system:
           'Ti odabireš izvore za odgovor na pitanje građanina. Na temelju pitanja vrati ' +
           `indekse isječaka koji NAJBOLJE sadrže odgovor, najrelevantniji prvi, najviše ${topN}. ` +
           'Odgovori ISKLJUČIVO zarezom odvojenim indeksima (npr. "3,0,7"). Bez objašnjenja.',
         messages: [{ role: 'user', content: `Pitanje: ${query}\n\nIsječci:\n${list}` }],
-      },
+      } as Anthropic.MessageCreateParamsNonStreaming,
       // Rerank je "best effort": kratak timeout i bez ponavljanja da ne usporava
       // i ne visi odgovor; ako padne, niže se vraća izvorni poredak.
       { timeout: RERANK_TIMEOUT_MS, maxRetries: 0 },

@@ -94,11 +94,15 @@ export async function retrieve(
     otpad: isOtpadQuery(query)
       ? start('dohvat rasporeda odvoza otpada', () => fetchOtpadChunks(sb, query, threshold))
       : null,
+    kalendar: isOtpadQuery(query)
+      ? start('dohvat kalendara odvoza', () => fetchKalendarOdvoza(sb, query, threshold))
+      : null,
     council: isCouncilQuery(query)
       ? start('dohvat sjednica Gradskog vijeća', () => fetchLatestCouncilChunks(sb, 3, 4, threshold))
       : null,
     // Plin: ovlašteni serviseri, izvođači, ispitivači, projektanti, dimnjačari — HEP-ovi popisi (PDF)
-    plinPopisi: /plin/i.test(query) && /servis|izvođ|izvod|ispitiv|projektant|dimnjač|dimnjac|ovlašten|ovlasten/i.test(query)
+    // „Bojler”, „peć” i sl. bez riječi plin: u Valpovu su to najčešće plinski uređaji.
+    plinPopisi: isPlinServisQuery(query)
       ? start('dohvat HEP popisa ovlaštenih', async () => {
           // Popisi su abecedno po mjestima: zaglavlje + isječci koji spominju Valpovo/naselja
           // (inače rerank zadrži samo prvi isječak, a Valpovo je pri kraju popisa).
@@ -191,9 +195,17 @@ export async function retrieve(
   await applyExtra(extras.svc, true);
   await applyExtra(extras.council, true);
   await applyExtra(extras.natjecaji, true);
+  // Pripremljeni isječci HEP-ova popisa (s izdvojenim redovima za Valpovštinu) zamjenjuju iste
+  // isječke iz vektorske pretrage, koji te redove nemaju.
+  if (extras.plinPopisi) {
+    const pripremljeni = new Set((await extras.plinPopisi).map((c) => c.chunk_id));
+    const kept = candidates.filter((c) => !pripremljeni.has(c.chunk_id));
+    candidates.splice(0, candidates.length, ...kept);
+  }
   await applyExtra(extras.plinPopisi, true);
   await applyExtra(extras.programs, true);
   await applyExtra(extras.otpad, true);
+  await applyExtra(extras.kalendar, true);
 
   // 3f) Tekuće izdanje manifestacije: pitanje bez godine ("Kada je paljenje prve
   // adventske svijeće?") vektorski pogađa izvještaje PROŠLIH izdanja ("Advent u Valpovu
@@ -228,11 +240,25 @@ export async function retrieve(
   // datumi u isječku prošli, obavijest ne vrijedi — model bi je inače ponudio kao aktualnu.
   if (!isPastQuery(query)) {
     const danas = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zagreb' }).format(new Date());
-    const kept = candidates.filter((c) => !isStaleHolidayNotice(c, danas));
+    const kept = candidates.filter((c) => !isStaleHolidayNotice(c, danas) && !istekaoRaspored(c.url, danas));
     candidates.splice(0, candidates.length, ...kept);
   }
 
-  const ordered = await rerankChunks(query, candidates, Math.min(candidates.length, topK + 4));
+  // Sažetak kalendara odvoza zamjenjuje njegove sirove isječke (prošli datumi, druge zone).
+  if (candidates.some((c) => c.chunk_id.endsWith(':kalendar'))) {
+    const kept = candidates.filter((c) => !c.url.endsWith('#kalendar') || c.chunk_id.endsWith(':kalendar'));
+    candidates.splice(0, candidates.length, ...kept);
+  }
+  // Raspored mobilnog dvorišta za 2027. uz datume navodi krive dane u tjednu → uklanjamo ih.
+  for (const c of candidates) {
+    if (/mobilno-reciklazno/i.test(c.url)) c.text = c.text.replace(/\(?\b(ponedjelj|utor|srijed|četvrt|pet(?=ak|kom)|subot|nedjelj)\p{L}*\)?/giu, '').replace(/[ \t]{2,}/g, ' ');
+  }
+
+  const preslozeno = await rerankChunks(query, candidates, Math.min(candidates.length, topK + 4));
+  // Izvori koji za ovu temu SIGURNO nose odgovor idu prvi — rerank ih zna ispustiti.
+  const zajamceno = candidates.filter((c) => jeZajamcen(query, c)).slice(0, 6);
+  const zajIds = new Set(zajamceno.map((c) => c.chunk_id));
+  const ordered = [...zajamceno, ...preslozeno.filter((c) => !zajIds.has(c.chunk_id))];
 
   // 5) Deduplikacija po URL-u (najviše 3 isječka) + proračun konteksta, u redoslijedu
   // prioriteta (NE sortiramo po rezultatu — rerank/ispreplitanje već nose prioritet).
@@ -409,6 +435,30 @@ function valpovstinaRedovi(text: string): string[] {
   return out;
 }
 
+/** Servis plinskih uređaja i instalacija — i kad građanin ne kaže „plin” („bojleri”, „peć ne radi”). */
+function isPlinServisQuery(query: string): boolean {
+  const q = ` ${foldHr(query).replace(/[^a-z0-9]+/g, ' ')} `;
+  if (/ (bojler|etazn|kondenzacijsk)/.test(q)) return true;
+  if (!/ (plin|pec |peci |pecima |trosil|grijanj|uredaj)/.test(q)) return false;
+  return /servis|izvod|ispitiv|projektant|dimnjac|ovlasten|popravlj|popravi|popravak|majstor|instalater|pokvar|ugasi| ne radi /.test(q);
+}
+
+/** Tema pitanja → izvor koji sigurno sadrži odgovor (ne ovisi o rerankeru). */
+const ZAJAMCENI: [RegExp, RegExp][] = [
+  [/odvoz|odvoze|papir|plastik|stakl|tetrapak|kant[aeu]|raspored/, /#kalendar$/],
+  [/mobiln\w* reciklaz/, /mobilno-reciklazno/i],
+  [/reciklazn\w* dvoris/, /upravljanje-reciklaznim-dvoristem/],
+  [/ljekarn|apotek/, /ljekarne-kalenic\.hr\/lokacije|ljekarna-valpovo|dnevna-dezurstva/],
+  [/(ravnatelj|kontakt|telefon).*(osnovn|katancic)|(osnovn|katancic).*(ravnatelj|kontakt|telefon)/, /oskatancic\.hr\/kontakt/],
+  [/./, /#cijena-(struje|plina)$/], // u kandidatima su samo kad se pita za cijenu
+];
+function jeZajamcen(query: string, c: RetrievedChunk): boolean {
+  const q = foldHr(query);
+  // HEP-ov popis servisera: isječci s redovima za Valpovštinu (inače ispadne serviser iz Valpova).
+  if (c.text.startsWith('REDOVI ZA VALPOVŠTINU')) return true;
+  return ZAJAMCENI.some(([tema, url]) => tema.test(q) && url.test(c.url) && !/vukovar@/.test(c.text));
+}
+
 function hepPopis(query: string): string {
   const q = query.toLowerCase();
   if (/dimnjač|dimnjac/.test(q)) return 'dimnjac';
@@ -487,6 +537,21 @@ function isHealthQuery(query: string): boolean {
 // Teme LOKALNIH USLUGA → kategorije turističkog vodiča (import:turizam) i ostali
 // izravni izvori. Uzorci se traže kao podniz upita (mala slova).
 // `obrti` = skupine iz službenog popisa obrta (import:obrti, ključ = slug naziva skupine).
+// Isti ključevi kao u lib/ingest/hepCijene.ts (ne uvozimo ga: povlači pdf-parse u chat rutu).
+const CIJENA_STRUJE_URL = 'https://www.hep.hr/elektra/kucanstvo/tarifne-stavke-cijene/1547#cijena-struje';
+const CIJENA_PLINA_URL = 'https://www.hep.hr/hepopskrbaplinom/cijene-plina-i-usluga/cijene-plina/cijene-plina-za-kucanstva/1620#cijena-plina';
+const VRTIC_KAPACITET_URL =
+  'https://valpovo.hr/2026/11/05/iz-medija-gradonacelnik-hr-valpovo-medu-rekorderima-po-ulaganju-u-obitelji-i-djecu-izdvajanja-povecali-za-cak-433-posto-vrtic-prosirili-za-91-malisana/';
+
+const CIJENA_RE = /cijen|koliko (me )?(košta|kosta|stoji|iznosi)|cjenik|tarif|skup|jeftin|\bkwh\b|kubik|\bm3\b|m³/i;
+/** Cijene struje i plina (lib/ingest/hepCijene.ts) — samo kad se pita za cijenu. */
+function cijenaEnergijeUrls(query: string): string[] {
+  if (!CIJENA_RE.test(query)) return [];
+  const struja = /struj|elektr|kwh/i.test(query);
+  const plin = /plin/i.test(query);
+  const oboje = !struja && !plin && /energ|režij|rezij/i.test(query);
+  return [...(struja || oboje ? [CIJENA_STRUJE_URL] : []), ...(plin || oboje ? [CIJENA_PLINA_URL] : [])];
+}
 const SERVICE_TOPICS: { patterns: string[]; keys: string[]; urls?: string[]; obrti?: string[] }[] = [
   { patterns: ['taksi', 'taxi'], keys: ['usluge.taksi'], obrti: ['prijevoz_i_taksi'] },
   {
@@ -522,7 +587,7 @@ const SERVICE_TOPICS: { patterns: string[]; keys: string[]; urls?: string[]; obr
   // pretraga ne poveže sa službenim nazivima djelatnosti.
   { patterns: ['čišćenj', 'ciscenj', 'čistit', 'cistit', 'spreman', 'spremačic', 'spremacic', 'pospreman', 'čistačic', 'cistacic', 'pranje', 'oprati', 'odštop', 'odstop', 'odvod', 'kanalizac'], keys: [], obrti: ['ciscenje_odrzavanje_i_popravci'] },
   { patterns: ['popravak', 'popravk', 'popravit', 'servis', 'kvar', 'pokvar', 'perilic', 'hladnjak', 'frižider', 'frizider', 'kućansk', 'kucansk', 'rashladn'], keys: [], obrti: ['ciscenje_odrzavanje_i_popravci', 'elektro_vodo_i_plinoinstalacije_grijanje_i_klimatizacija'] },
-  { patterns: ['vodoinst', 'vodoinstalater', 'cijev', 'slavin', 'bojler', 'curi', 'grijanj', 'plin', 'klim', 'struj', 'elektri', 'instalac', 'instalater', 'solar', 'dimnjak', 'dimnjač', 'dimnjac', 'toplinsk'], keys: [], obrti: ['elektro_vodo_i_plinoinstalacije_grijanje_i_klimatizacija'] },
+  { patterns: ['vodoinst', 'vodoinstalater', 'cijev', 'slavin', 'bojler', ' peć ', ' peći ', ' pec ', ' peci ', 'etažn', 'etazn', 'kondenzac', 'trošil', 'trosil', 'uređaj', 'uredaj', 'radijator', 'utičnic', 'uticnic', 'osigurač', 'osigurac', 'curi', 'grijanj', 'plin', 'klim', 'struj', 'elektri', 'instalac', 'instalater', 'solar', 'dimnjak', 'dimnjač', 'dimnjac', 'toplinsk'], keys: [], obrti: ['elektro_vodo_i_plinoinstalacije_grijanje_i_klimatizacija'] },
   { patterns: ['građevin', 'gradevin', 'zidar', 'keramič', 'keramic', 'pločic', 'plocic', 'fasad', 'krov', 'ličil', 'licil', 'soboslik', 'bojanje zid', 'gips', 'knauf', 'suha gradnja', 'suhe gradnje', 'renov', 'adaptac', 'bager', 'iskop', 'parket', 'podov', 'izolac', 'roletn', 'rolet', 'bunar', 'kuću graditi', 'gradnj', 'limar', 'oluk', 'krovopokriv', 'tesar'], keys: [], obrti: ['gradevinski_i_zavrsni_radovi', 'stolarija_bravarija_i_obrada_metala'] },
   { patterns: ['stolar', 'bravar', 'prozor', 'vrata', 'namještaj', 'namjestaj', 'ograd', 'zavariv', 'pvc', ' alu ', 'metal', 'tokar', 'cnc'], keys: [], obrti: ['stolarija_bravarija_i_obrada_metala'] },
   { patterns: ['selidb', 'seliti', 'dostav', 'kombi', 'prijevoz teret', 'kamion'], keys: [], obrti: ['prijevoz_i_taksi'] },
@@ -551,10 +616,22 @@ const SERVICE_TOPICS: { patterns: string[]; keys: string[]; urls?: string[]; obr
   // česta pitanja, očitanje brojila, tarife, priključak, sunčane elektrane, isključenja
   { patterns: ['struj', 'elektr', 'brojil', 'hep ods', 'ods ', 'nestanak', 'nestalo', 'isključen', 'iskljucen', 'isključenj', 'dalekovod', 'solarn', 'sunčan', 'suncan', 'fotonapon', 'samoopskrb', 'vlastitom proizvodnjom', 'tarifn', 'kwh'], keys: [], urls: ['https://www.hep.hr/ods/pristup-mrezi/distribucijska-podrucja-25/elektroslavonija-osijek/85', 'https://www.hep.hr/ods/korisnici/cesta-pitanja/32', 'https://www.hep.hr/ods/korisnici/kucanstvo/ocitanje-brojila/30'] },
   // Voda (Vodovod-Osijek, Podružnica Valpovo): kontakti, prijava kvara, vodomjer, cjenik, prekidi
-  { patterns: [' voda ', ' vode ', ' vodu ', ' vodom ', 'pitk', 'vodomjer', 'vodovod', 'kanalizacij', 'odvodnj', 'septič', 'septic', 'cijev pukla', 'puknuć', 'pukla cijev'], keys: [], urls: ['https://vodovod.com/podruznica-valpovo', 'https://vodovod.com/cesto-postavljena-pitanja', 'https://vodovod.com/cjenik#grad-valpovo'] },
+  { patterns: [' voda ', ' vode ', ' vodu ', ' vodom ', 'pitk', 'vodomjer', 'vodovod', 'kanalizacij', 'odvodnj', 'septič', 'septic', 'cijev', 'puknuć', 'puknuc'], keys: [], urls: ['https://vodovod.com/podruznica-valpovo', 'https://vodovod.com/cesto-postavljena-pitanja', 'https://vodovod.com/cjenik#grad-valpovo'] },
+  { patterns: ['reciklažno dvor', 'reciklažnog dvor', 'reciklažnom dvor', 'reciklazno dvor', 'reciklaznog dvor', 'reciklaznom dvor'], keys: [], urls: ['https://www.urbanizam-valpovo.hr/o-nama/djelatnost/upravljanje-reciklaznim-dvoristem-u-valpovu/'] },
+  // Muzej Valpovštine i dvorac: radno vrijeme, najava stručnog vodstva
+  { patterns: ['muzej', 'dvorac', 'dvorca', 'dvorcu', 'stručno vodstvo', 'strucno vodstvo'], keys: [], urls: ['https://ustanova.valpovo.hr/muzej-valpovstine/', 'https://tz.valpovo.hr/znamenitosti/muzej-valpovstine/'] },
+  // Škole: ravnatelji, kontakti, brojčani podaci
+  { patterns: ['ravnatelj', 'osnovna škol', 'osnovne škol', 'osnovnoj škol', 'osnovna skol', 'osnovne skol', 'osnovnoj skol', 'katančić', 'katancic'], keys: [], urls: ['https://oskatancic.hr/kontakt/'] },
+  { patterns: ['srednja škol', 'srednje škol', 'srednjoj škol', 'srednju škol', 'srednja skol', 'srednje skol', 'srednjoj skol', 'srednju skol'], keys: [], urls: ['https://ss-valpovo.hr/o-skoli/osobna-iskaznica-skole/opci-podaci/', 'https://ss-valpovo.hr/kontakti/'] },
+  // Potpore poduzetnicima: Valpovački poduzetnički centar (savjetnice za EU fondove i potpore)
+  { patterns: ['poduzetni', 'poticaj', 'samozapošljav', 'samozaposljav', 'inkubator', 'eu fond'], keys: [], urls: ['https://vpc.hr/kontakt/'] },
+  // Ljekarne u Valpovu — obje
+  { patterns: ['ljekarn', 'apotek', 'dežurn', 'dezurn'], keys: [], urls: ['https://ljekarne-kalenic.hr/lokacije/', 'https://ljekarne-srce.hr/ljekarne/ljekarna-valpovo/'] },
   // Dežurne ljekarne (vikend/blagdan) — rasporedi lanca ljekarni
-  { patterns: ['dežurn', 'dezurn'], keys: [], urls: ['https://ljekarne-srce.hr/ljekarne/dnevna-dezurstva/', 'https://ljekarne-srce.hr/ljekarne/ljekarna-valpovo/'] },
+  { patterns: ['dežurn', 'dezurn'], keys: [], urls: ['https://ljekarne-srce.hr/ljekarne/dnevna-dezurstva/'] },
   { patterns: ['vrtić', 'vrtic', 'upis djeteta', 'upisati dijete', 'predškol', 'predskol'], keys: [], urls: ['https://mojbambi.hr/upisi/'] },
+  // Kapacitet gradskog vrtića (broj skupina, proširenje)
+  { patterns: ['koliko djece', 'broj djece', 'koliko skupina', 'vrtić maz', 'vrtic maz', 'vrtiću maz', 'vrtića maz', 'u vrtiću', 'u vrticu'], keys: [], urls: [VRTIC_KAPACITET_URL] },
 ];
 
 /** URL-ovi dokumenata koje treba ubaciti za upit o lokalnim uslugama (bez duplikata). */
@@ -562,7 +639,7 @@ function serviceTopicUrls(query: string): string[] {
   // Razmaci oko upita i umjesto interpunkcije → uzorci s razmacima (' pas ') hvataju cijele riječi.
   const q = ` ${query.toLowerCase().replace(/[.,!?;:()"]/g, ' ')} `;
   const base = config.touristImportBaseUrl;
-  const out = new Set<string>();
+  const out = new Set<string>(cijenaEnergijeUrls(query));
   for (const t of SERVICE_TOPICS) {
     if (!t.patterns.some((p) => q.includes(p))) continue;
     for (const k of t.keys) out.add(`${base}#${k}`);
@@ -838,6 +915,58 @@ const OTPAD_PATTERNS = ['glomazn', 'odvoz', 'smeć', 'smec', 'otpad', 'reciklaž
 function isOtpadQuery(query: string): boolean {
   const q = query.toLowerCase();
   return OTPAD_PATTERNS.some((p) => q.includes(p));
+}
+
+/** Raspored odvoza čije je razdoblje prošlo ("…od-sijecnja-do-lipnja-2026…"). */
+function istekaoRaspored(url: string, danas: string): boolean {
+  const m = url.match(/raspored-odvoza.*-do-(lipnja|prosinca)-(\d{4})/i);
+  return !!m && `${m[2]}-${m[1].toLowerCase() === 'lipnja' ? '06-30' : '12-31'}` < danas;
+}
+
+const NASELJA_KORIJEN = ['ladimirev', 'nard', 'sag', 'marjancac', 'zelcin', 'ivanovc', 'harkanov'];
+
+/**
+ * Kalendari odvoza (lib/ingest/otpadKalendar.ts) sažeti za pitanje: samo zone koje spominju
+ * traženo naselje ili ulicu (inače sve) i samo današnji i budući datumi.
+ */
+async function fetchKalendarOdvoza(
+  sb: ReturnType<typeof supabaseAdmin>,
+  query: string,
+  score: number,
+): Promise<RetrievedChunk[]> {
+  const { data } = await sb
+    .from('dokumenti')
+    .select('id, url, title, fetched_at, content_text')
+    .ilike('url', '%urbanizam-valpovo.hr%#kalendar')
+    .limit(6);
+  const danas = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zagreb' }).format(new Date());
+  const rijeci = foldHr(query).replace(/[^a-z0-9]+/g, ' ').split(' ');
+  const naselja = NASELJA_KORIJEN.filter((n) => rijeci.some((r) => (n === 'sag' ? /^sag(u|a)?$/.test(r) : r.startsWith(n))));
+  // Nazivi ulica: duže riječi pitanja koje nisu opći pojmovi o otpadu.
+  const ulice = rijeci.filter((r) => r.length >= 5 && !/^(odvoz|otpad|papir|plasti|stakl|metal|tetra|kada|raspored|valpov|ulic|sljedec|iduc|grad|smec|reciklaz|mjesec|tjed|miješan|mijesan|glomaz)/.test(r)).map((r) => r.slice(0, Math.max(5, r.length - 2)));
+  const buduci = (red: string) => {
+    const i = red.lastIndexOf('): ');
+    if (i < 0) return red;
+    const datumi = [...red.slice(i + 3).matchAll(/(\d{1,2})\. (\d{1,2})\. (\d{4})\./g)]
+      .filter((m) => `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` >= danas)
+      .map((m) => m[0]);
+    return datumi.length ? `${red.slice(0, i + 2)} ${datumi.join(', ')}` : '';
+  };
+  const out: RetrievedChunk[] = [];
+  type Dok = { id: string; url: string; title: string; fetched_at: string; content_text: string };
+  for (const d of ((data ?? []) as Dok[]).filter((x) => !istekaoRaspored(x.url, danas)).sort((a, b) => a.url.localeCompare(b.url))) {
+    const zone = d.content_text.split(/\n(?=ZONA [IVX]+[^\n]*\nUlice i naselja:)/).slice(1);
+    const trazi = naselja.length ? naselja : ulice;
+    const pogodak = zone.filter((z) => {
+      const u = foldHr(z.split('\n')[1] ?? '');
+      return trazi.some((t) => u.includes(t));
+    });
+    const tekst = (pogodak.length ? pogodak : zone)
+      .map((z) => z.split('\n').filter((r, i) => i < 3 || r.includes(' — ')).map((r, i) => (i < 3 ? r : buduci(r))).filter(Boolean).join('\n'))
+      .join('\n\n');
+    if (tekst) out.push({ chunk_id: `${d.id}:kalendar`, text: `${d.title} (samo današnji i budući datumi)\n${tekst}`.slice(0, 5500), title: d.title, url: d.url, fetched_at: d.fetched_at, score });
+  }
+  return out;
 }
 
 async function fetchOtpadChunks(

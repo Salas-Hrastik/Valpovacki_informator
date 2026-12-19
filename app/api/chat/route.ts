@@ -16,6 +16,8 @@ import { SYSTEM_PROMPT_HR, buildUserPrompt } from '@/lib/prompt';
 import { retrieve, uniqueSources } from '@/lib/retrieval';
 import { supabaseAdmin } from '@/lib/supabase';
 import { uredajIz } from '@/lib/analitika';
+import { hitnaVrsta, hitniTekst, hitnoUputa } from '@/lib/hitno';
+import { prethodnoPitanje, upitZaPretragu } from '@/lib/upit';
 import { suggestionText, verifySuggestion } from '@/lib/suggestion';
 
 export const runtime = 'nodejs';
@@ -79,16 +81,19 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
-  try {
+  // Hitna situacija (plin, struja, voda): broj dežurne službe šaljemo ODMAH, prije pretrage.
+  const hitno = hitnaVrsta(question);
+
+  const pripremi = async () => {
     // 1) Retrieval + trenutna temperatura (paralelno, weather je best-effort)
-    const [chunks, weatherLine] = await Promise.all([retrieve(question), fetchCurrentWeather()]);
-    const sources = uniqueSources(chunks);
+    const korisnicka = messages.filter((m) => m.role === 'user').map((m) => m.content);
+    const [chunks, weatherLine] = await Promise.all([retrieve(upitZaPretragu(korisnicka)), fetchCurrentWeather()]);
 
     // 2) Poruke za Claude: povijest razgovora + zadnje pitanje s kontekstom
     const history = messages.slice(0, -1).slice(-MAX_HISTORY_TURNS);
     const claudeMessages: Anthropic.MessageParam[] = [
       ...history.map((m) => ({ role: m.role, content: m.content })),
-      { role: 'user' as const, content: buildUserPrompt(question, chunks, weatherLine, alreadyAsked(messages)) },
+      { role: 'user' as const, content: buildUserPrompt(question, chunks, weatherLine, alreadyAsked(messages), prethodnoPitanje(korisnicka)) + (hitno ? hitnoUputa(hitno) : '') },
     ];
 
     // 3) Streaming odgovor (Messages API)
@@ -107,6 +112,13 @@ export async function POST(req: Request): Promise<Response> {
       messages: claudeMessages,
       ...fastParams,
     } as Anthropic.MessageStreamParams);
+    return { stream, sources: uniqueSources(chunks) };
+  };
+
+  try {
+    // Redovna pitanja: pogreška u pripremi vraća se kao HTTP status. Hitna: priprema ide tek
+    // nakon što je hitni tekst poslan, pa ga građanin dobije i ako pretraga ili model zakažu.
+    const spremno = hitno ? null : await pripremi();
 
     const encoder = new TextEncoder();
     const sse = (data: object) => encoder.encode(`data: ${JSON.stringify(data)}\n\n`);
@@ -114,6 +126,7 @@ export async function POST(req: Request): Promise<Response> {
     const readable = new ReadableStream<Uint8Array>({
       async start(controller) {
         let answer = '';
+        let sources: ReturnType<typeof uniqueSources> = [];
         // Redak prijedloga ("💡 Možda Vas zanima") zadržavamo dok ne provjerimo da
         // na predloženo pitanje postoji odgovor u izvorima (lib/suggestion.ts).
         let emitted = 0;
@@ -125,6 +138,19 @@ export async function POST(req: Request): Promise<Response> {
           }
         };
         try {
+          if (hitno) {
+            answer = `${hitniTekst(hitno)}\n\n`;
+            flush(answer.length);
+          }
+          // Miris plina: samo provjerene sigurnosne upute, bez dopune modela.
+          if (hitno === 'plin-miris') {
+            controller.enqueue(sse({ type: 'sources', sources }));
+            controller.enqueue(sse({ type: 'done' }));
+            return;
+          }
+          const p = spremno ?? (await pripremi());
+          const stream = p.stream;
+          sources = p.sources;
           for await (const event of stream) {
             if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
               answer += event.delta.text;
@@ -146,7 +172,7 @@ export async function POST(req: Request): Promise<Response> {
             // Tekst iza prijedloga (npr. poveznica na izvor) — šaljemo ga uvijek.
             const rest = answer.slice(lineEnd).trim();
             const body = answer.slice(0, emitted); // već poslano klijentu
-            const ok = await verifySuggestion(suggestionText(line), body);
+            const ok = !hitno && await verifySuggestion(suggestionText(line), body);
             // Prijedlog uvijek ide na SAM KRAJ odgovora: Chat.tsx ga prepoznaje
             // (okvir + gumb "Prenesi u prostor za upit") samo kao posljednji redak.
             const sep = (t: string) => (t.endsWith('\n\n') ? '' : t.endsWith('\n') ? '\n' : '\n\n');
@@ -170,7 +196,9 @@ export async function POST(req: Request): Promise<Response> {
           controller.enqueue(sse({ type: 'error', error: streamErrorMessage(err) }));
         } finally {
           controller.close();
-          // Anonimizirani zapis razgovora (bez PII; hash IP-a sa soli)
+          // Anonimizirani zapis razgovora (bez PII; hash IP-a sa soli). Razvojni i skriptni
+          // (curl) testovi se ne zapisuju, da ne iskrive analitiku.
+          if (jeTest(req)) return;
           logConversation({
             question,
             answer,
@@ -282,6 +310,10 @@ function sanitizeMessages(raw: unknown): ChatMessage[] | null {
   }
   if (cleaned.length === 0 || cleaned[cleaned.length - 1].role !== 'user') return null;
   return cleaned;
+}
+
+function jeTest(req: Request): boolean {
+  return process.env.NODE_ENV !== 'production' || /^(curl|node|undici|python)/i.test(req.headers.get('user-agent') ?? '');
 }
 
 function anonymize(ip: string): string {
