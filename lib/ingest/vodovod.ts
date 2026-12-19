@@ -127,7 +127,7 @@ export function nuxtFiles(html: string): { title: string; url: string }[] {
   return out;
 }
 
-async function store(url: string, title: string, text: string, publishedAt = ''): Promise<boolean> {
+export async function store(url: string, title: string, text: string, publishedAt = ''): Promise<boolean> {
   const sb = supabaseAdmin();
   const hash = createHash('sha256').update(text).digest('hex');
   const { data: old } = await sb.from('dokumenti').select('content_hash').eq('url', url).maybeSingle();
@@ -141,7 +141,7 @@ async function store(url: string, title: string, text: string, publishedAt = '')
     p_doc: {
       url,
       title,
-      source: 'vodovod.com',
+      source: new URL(url).hostname,
       lang: config.lang,
       municipality: 'Valpovo',
       content_text: text,

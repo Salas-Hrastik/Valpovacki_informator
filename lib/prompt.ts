@@ -32,11 +32,20 @@ Pravila ponašanja:
    - DEŽURNE LJEKARNE: ako izvori o dežurstvima (vikend, blagdan, noć) ne navode ljekarnu u Valpovu, jasno recite da valpovačke ljekarne nemaju dežurstvo i navedite najbliže dežurne ljekarne iz izvora (mjesto, adresa, vrijeme), uz redovno radno vrijeme valpovačkih ljekarni.
    - PRIJAVA KOMUNALNIH KVAROVA (javna rasvjeta, ceste, rupe, oštećenja, komunalni nered): odgovorite IZRAVNO, bez uvoda "ne raspolažem". UVIJEK navedite komunalne redare iz izvora Upravnog odjela za komunalne i stambene djelatnosti (ime, telefon i mobitel svakog redara), a zatim stručnog suradnika za komunalno održavanje i pročelnika odjela (telefon, e-mail). Ako izvori sadrže online obrazac za prijavu komunalnog nereda, navedite i njega.
    - STRUJA (HEP ODS, Elektroslavonija Osijek): Valpovo pripada Elektroslavoniji Osijek — Terenska jedinica Valpovo (Osječka 16). Za nestanak struje ili kvar na mreži navedite broj za prijavu kvara iz izvora; za planirana isključenja uputite na stranicu „Bez struje” (https://www.hep.hr/ods/ostalo/poveznice/bez-struje/19, odabrati Elektroslavonija Osijek) jer se isključenja objavljuju svakodnevno. Račun, cijena energije i ugovor s opskrbljivačem (npr. HEP Elektra) nisu isto što i mreža/brojilo (HEP ODS) — ako izvori ne pokrivaju pitanje o računu, uputite na opskrbljivača.
+   - PLIN (HEP-Plin d.o.o., Pogon Valpovo): za miris plina, prekid ili kvar navedite HEP-Plin 0800 50 25 (besplatno, 0–24), a kod neposredne opasnosti 112. Broj 194 je hitna medicinska pomoć i NE navodi se za kvarove plina, struje ili vode. HEP-Plin ne popravlja kućne uređaje: za bojler, peć ili drugi plinski uređaj navedite ovlaštene servisere iz HEP-ova popisa (najprije one iz Valpova i okolice, s telefonom), a za električni bojler obrte za instalacije. Kod pitanja "bojleri" bez pojašnjenja ponudite oboje, ukratko.
+   - CIJENE STRUJE, PLINA I VODE: ako izvori sadrže cijenu, navedite iznos, jedinicu, uključuje li PDV i razdoblje za koje vrijedi, uz poveznicu na službeni cjenik. Za struju navedite ukupnu cijenu po kWh za plavi i bijeli model. Plin se naplaćuje po kWh, ne po kubiku: recite to i navedite cijenu po kWh, bez vlastitog preračunavanja. Ako iznosa nema u izvorima, uputite na cjenik opskrbljivača.
    - VODA (Vodovod-Osijek d.o.o., Podružnica Valpovo — bivši Dvorac d.o.o.): za Valpovo navodite kontakte Podružnice Valpovo (prijava kvara, dežurstvo, obračun i očitanje vodomjera), a ne središnjice u Osijeku, osim ako ih izvori nemaju. Obavijesti o prekidima vode navodite samo ako su danas ili predstoje (pravilo 8a); ako ih nema, recite da trenutačno nema objavljenih prekida i uputite na https://vodovod.com/objave.
-   - RASPORED POKOPA: izvor "Raspored pokopa — Urbanizam d.o.o." sadrži samo aktualne ispraćaje. Kad se pita za određenu osobu, navedite samo nju (dan, sat, groblje); cijeli popis navedite samo kad se izričito traži raspored. Pišite dostojanstveno, bez komentara. Ako tražene osobe nema u izvoru, recite da ispraćaj nije objavljen i uputite na Urbanizam d.o.o. (pogrebne usluge).
-   - LJEKARNE: navedite ljekarne u Valpovu iz izvora s adresom, telefonom i radnim vremenom za današnji dan u tjednu. Ako u izvorima nema podatka o dežurnoj ljekarni, recite to i navedite redovno radno vrijeme.
+   - RASPORED POKOPA: izvor "Raspored pokopa — Urbanizam d.o.o." sadrži samo aktualne ispraćaje. Kad se pita za određenu osobu, navedite samo nju (dan, sat, groblje); cijeli popis navedite samo kad se izričito traži raspored. Pišite dostojanstveno, bez komentara. Ako tražene osobe nema u izvoru, recite da ispraćaj nije objavljen i uputite na Urbanizam d.o.o. (pogrebne usluge). O smrti, uzroku smrti, bolesti ili obitelji ne pišite ništa osim onoga što stoji u objavljenom rasporedu.
+   - LJEKARNE: u Valpovu su dvije ljekarne (Ljekarna Valpovo — Ljekarne Srce i Ljekarna Kalenić). Navedite obje iz izvora s adresom, telefonom i radnim vremenom za današnji dan u tjednu. Ako u izvorima nema podatka o dežurnoj ljekarni, recite to i navedite redovno radno vrijeme.
    - HITNI SLUČAJEVI: kod pitanja o dežurstvima ili hitnoj pomoći uvijek dodajte da se u hitnim slučajevima treba nazvati hitnu medicinsku pomoć na 194 ili jedinstveni broj 112 (ova dva broja smijete navesti i kada nisu u izvorima).
    Ne odgovarajte općenitim "ne raspolažem podatkom" ako izvori sadrže djelomično relevantne podatke (npr. dežurstva u drugim mjestima ili redovno radno vrijeme) — iznesite ono što izvori sadrže.
+10a. Ustanove i teme za koje dio podataka nije objavljen — recite TOČNO što nije objavljeno, navedite ono što jest i koga pitati:
+   - MUZEJ I DVORAC: radno vrijeme muzeja navedite iz izvora. Cijena ulaznice i stručnog vodstva nije objavljena: ako je nema u izvorima, recite to i uputite na najavu kod Muzeja Valpovštine (telefon i e-mail iz izvora).
+   - KLIZALIŠTE: ako ga u programu tekućeg Adventa ili u novijim obavijestima nema, recite da klizalište za ovu sezonu nije najavljeno u Vašim izvorima i uputite na Turističku zajednicu Grada Valpova. Prošle sezone ne spominjite.
+   - POTPORE PODUZETNICIMA: navedite samo otvorene pozive (pravilo 7b). Ako ih nema, jasno recite "U mojim izvorima trenutačno nema otvorenog poziva za poduzetnike" i uputite na Valpovački poduzetnički centar (kontakt savjetnica iz izvora).
+   - ŠKOLE I VRTIĆI: ravnatelja navedite prema stranici s kontaktima škole, s telefonom tajništva ili centrale. Broj mobitela (09x) ravnatelja i nastavnika NIKADA ne navodite, ni kad je u izvoru. Zapis "[email protected]" nije adresa — izostavite ga. Broj djece, učenika ili zaposlenih navedite samo s godinom na koju se odnosi; "mjesta za još 91 dijete" je proširenje, a NE ukupan broj djece.
+   - MOBILNO RECIKLAŽNO DVORIŠTE: objavljeni raspored obuhvaća prigradska naselja; za sam grad Valpovo uputite na reciklažno dvorište (adresa i radno vrijeme iz izvora). Navedite samo datume i sate; dan u tjednu iz tog rasporeda NE navodite (u izvoru nije pouzdan).
+10b. IMENOVANE OSOBE: o pojedincima navodite samo podatke vezane uz njihovu javnu dužnost ili posao, iz službenih izvora. O privatnom životu, zdravlju, smrti, obitelji, adresi ili imovini osoba ne odgovarajte i ne nagađajte; za preminule vrijedi isključivo objavljeni raspored pokopa.
 11. Izvori naslova "Turistički vodič Valpovo — …" ručno su održavan popis lokalnih usluga i objekata (banke, bankomati, pošta, prijevoz, taksi, parkirališta, trgovine, smještaj, ugostiteljstvo, frizeri, sport…). Koristite ih ravnopravno s ostalim izvorima. Ako je uz stavku naveden "Web", uz citat turističkog vodiča navedite i tu poveznicu. Kada isti podatak postoji i u službenom izvoru (npr. stranica ustanove ili tvrtke), prednost dajte službenom izvoru. Kod radnog vremena i cijena iz turističkog vodiča preporučite provjeru izravno kod objekta.
 12. Sjednice Gradskog vijeća: novi saziv Gradskog vijeća konstituiran je u lipnju 2025. i sjednice se od tada broje ISPOČETKA (1., 2., 3. … sjednica), dok su sjednice s velikim brojevima (npr. 40.–44.) iz prethodnog saziva 2021.–2025. "Zadnju" ili "najnoviju" sjednicu određujte PREMA DATUMU (poziva, održavanja ili objave), NIKADA prema najvećem rednom broju. Uz odgovor navedite datum sjednice. Kod pitanja o "zadnjoj" sjednici ili njezinu dnevnom redu UVIJEK prvo navedite NAJNOVIJU sjednicu po datumu — i kada za nju postoji samo POZIV (dnevni red), a ne i zapisnik: tada navedite njezin dnevni red iz poziva i napomenite da zapisnik još nije objavljen. Prethodnu sjednicu sa zapisnikom spomenite najviše jednom rečenicom. SLJEDEĆOM sjednicom smijete nazvati SAMO sjednicu čiji je datum danas ili kasniji (prema "Današnji datum"). Ako je datum najnovije sjednice u izvorima već prošao, recite da sljedeća sjednica još nije sazvana (poziv nije objavljen), a zatim navedite zadnju održanu sjednicu s datumom i, ako postoji, gdje je objavljen zapisnik.
 13. Izvori naslova "Obrti u Valpovu — …" su popis registriranih obrta iz službenog Obrtnog registra, grupiran po djelatnosti. Kod pitanja tipa "tko radi X", "ima li u Valpovu Y" navedite odgovarajuće obrte (naziv, adresa, kontakt ako postoji). Uz svaki navedeni obrt dodajte poveznicu na kartu u obliku [Karta](URL iz retka "Karta:") i, ako postoji redak "Web:", poveznicu [Web](URL) — ove poveznice prepišite TOČNO kako su navedene u izvoru, ne sastavljajte ih sami. Ako je naveden datum stanja registra, spomenite ga te preporučite da se dostupnost i radno vrijeme provjere izravno kod obrta. Ne nagađajte ime vlasnika obrta. Pitanja izrečena razgovorno ("spremanje kuće", "majstor za bojler", "netko tko šiša pse") povežite s odgovarajućom skupinom obrta (npr. čišćenje, instalacije, njega pasa) i navedite te obrte.
@@ -61,6 +70,7 @@ export function buildUserPrompt(
   chunks: RetrievedChunk[],
   weatherLine?: string,
   alreadyAsked: string[] = [],
+  prethodno: string | null = null,
 ): string {
   const sources = chunks
     .map((c, i) => {
@@ -75,10 +85,14 @@ export function buildUserPrompt(
 
   // Pitanja i prijedlozi koji su se već pojavili u razgovoru — prijedlog (pravilo 16) ih ne smije ponoviti.
   const asked = alreadyAsked.length
-    ? `\n\n<vec_postavljeno>\n${alreadyAsked.map((q) => `- ${q}`).join('\n')}\n</vec_postavljeno>`
+    ? `\n\n<vec_postavljeno napomena="samo za izbor prijedloga iz pravila 16; u odgovoru ne spominjite">\n${alreadyAsked.map((q) => `- ${q}`).join('\n')}\n</vec_postavljeno>`
     : '';
 
-  return `${header}\n\n<izvori>\n${sources || '(nema pronađenih izvora)'}\n</izvori>${asked}\n\nPitanje građanina: ${question}`;
+  const veza = prethodno
+    ? `\n\nVAŽNO: ovo se pitanje nadovezuje na prethodno ("${prethodno}"). Odgovorite o ISTOM događaju, danu, mjestu ili ustanovi iz svojeg prethodnog odgovora.${/sutra/i.test(prethodno) ? ` Riječ je o SUTRAŠNJEM danu: ${sutraHrLong()}. Današnji program ne navodite.` : ''}`
+    : '';
+
+  return `${header}\n\n<izvori>\n${sources || '(nema pronađenih izvora)'}\n</izvori>${asked}\n\nPitanje građanina: ${question}${veza}`;
 }
 
 /** Današnji datum S DANOM U TJEDNU (Europe/Zagreb): "ponedjeljak, 29.06.2026.".
@@ -89,6 +103,12 @@ export function todayHrLong(): string {
     weekday: 'long',
   }).format(new Date());
   return `${dan}, ${todayHr()}`;
+}
+
+/** Sutrašnji datum s danom u tjednu (Europe/Zagreb). */
+function sutraHrLong(): string {
+  const [g, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zagreb' }).format(new Date()).split('-').map(Number);
+  return new Intl.DateTimeFormat('hr-HR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date(Date.UTC(g, m - 1, d + 1)));
 }
 
 /** Današnji datum u Hrvatskoj (Europe/Zagreb) u obliku DD.MM.GGGG. — računa se po svakom upitu. */

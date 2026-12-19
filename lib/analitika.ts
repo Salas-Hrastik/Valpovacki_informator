@@ -50,13 +50,16 @@ const TEME: [string, RegExp][] = [
   ['O Marici i glasovnom unosu', /čujemo|cujemo|glasovn|diktir|tko si|jesi li|što znaš|sto znas|možeš li|mozes li|kako radiš|hvala|^\s*(da|ne|ok|bok|pozdrav|hej)\W*$/i],
   ['Vrijeme i temperatura', /temperatur|kakvo je .{0,15}vrijeme|vrijeme (je )?(danas|sutra|u valpovu)|prognoz|kiša|kisa|vjetar|weather/i],
   ['Prekidi struje, vode i plina', /prekid|bez struje|nestanak|isključen|iskljucen|(opskrb|dobav)\w* (plin|vod|struj)/i],
+  // Mjesto „radno vrijeme” i „kontakt” hvata i Uprava, pa kultura i energija idu prije nje.
+  ['Turizam, kultura i znamenitosti', /muze[jy]|dvor(ac|ca|cu)|prandau|galerij|kustos|stručn\w* vodstv/i],
   ['Smrtovnice i pokopi', /umr|preminu|pokojni|mrtva|mrtvač|smrtovnic|ispraćaj|ispracaj|pokop|sprovod|ukop/i],
   ['Natječaji, potpore i javni pozivi', /natječa|natjeca|javn(i|og) poziv|potpor|subvenci|stipendij|sufinanc|bespovratn|javna nabava|nabav/i],
   ['Događanja i manifestacije', /događa|dogada|manifestac|koncert|advent|ljeto valpova|festival|predstav|izložb|izlozb|sajam|program|priredb|sveti nikol|svetog nikol|najav|jaslice|lampionad|doček|docek|klizališt|klizalist|kirvaj|graffiti|dešava|desava|event/i],
   ['Novosti i aktualnosti', /novost|što je novo|sto je novo|aktualn|vijest/i],
+  ['Struja, plin i voda', /\bhep|\bplin|struj|električn\w* energ|elektricn\w* energ|\bbrojil|vodomjer|\bvod[aeu]\b|vodovod|\bkwh|kubik|solarn|sunčan\w* elektran|suncan\w* elektran|pukla .{0,12}cijev/i],
   ['Zdravstvo i ljekarne', /boli me|liječni|lijecni|ambulant|dom zdravlja|dežur|dezur|ljekarn|apotek|pedijat|zubar|stomatolog|bolnic|hitn/i],
   ['Župa i vjerski život', /župa|zupa|župn|zupn|misa|mise|crkv|vjeronau|krizm|krštenj|krstenj|vjenčanj|vjencanj|svećenik|svecenik/i],
-  ['Obrti i usluge', /obrt|majstor|frizer|mehaničar|mehanicar|instalater|vodoinstal|električar|elektricar|servis|čišćenj|ciscenj|tko radi|auto\b|šiša|sisa|popravlja|zidar|limarij|lakir|perilic|bojler/i],
+  ['Obrti i usluge', /obrt|majstor|frizer|mehaničar|mehanicar|instalater|vodoinstal|električar|elektricar|servis|čišćenj|ciscenj|tko radi|auto\b|šiša|sisa|popravlja|zidar|limar|lakir|perilic|bojler|\bpeć|\bpeci\b|kotlovnic/i],
   ['Komunalne usluge i infrastruktura', /otpad|smeće|smece|odvoz|komunal|vodoopskrb|vodovod|kanaliz|reciklaž|reciklaz|groblj|grobn|rasvjet|rekonstrukc|asfalt|ulic|nogostup|priključ|prikljuc/i],
   ['Promet i parkiranje', /parking|parkir|autobus|vlak|kolodvor|prijevoz|cest|promet|biciklist/i],
   ['Odgoj i obrazovanje', /vrtić|vrtic|škol|skol|upis|učenik|ucenik|studen|knjižnic|knjiznic/i],
@@ -69,6 +72,9 @@ export function temaIz(pitanje: string): string {
   for (const [naziv, re] of TEME) if (re.test(pitanje)) return naziv;
   return 'Ostalo';
 }
+
+/** Zapisi nastali lokalnim testiranjem pri razvoju (IP ::1), a ne pitanja građana. */
+export const TESTNI_KORISNICI = ['8a5da0f176fb0ee3'];
 
 /** Domena izvora (bez www.) */
 export function domenaIz(url: string): string {

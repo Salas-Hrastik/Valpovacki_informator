@@ -7,7 +7,8 @@
  *    ima prioritet; veliki se korpus osvježava rotacijom kroz uzastopna pokretanja.
  *  - Nedjeljom 02:00 UTC: bez parametra — veliki prolaz svih izvora (rezerva).
  *  - 2. u mjesecu 04:00 UTC: ?scope=hep-plin — stranice HEP-Plina za kupce (plin).
- *  - 2. u mjesecu 05:00 UTC: ?scope=hep-ods — HEP ODS / Elektroslavonija (struja), najčešća pitanja.
+ *  - 2. u mjesecu 05:00 UTC: ?scope=hep-ods — HEP ODS / Elektroslavonija (struja), najčešća pitanja
+ *    + cijene struje i plina za kućanstva (lib/ingest/hepCijene.ts).
  *  - Svaki dan 04:30 UTC: ?scope=otpad — Urbanizam d.o.o.: raspored odvoza, blagdanske
  *    obavijesti, reciklažno dvorište, glomazni otpad, cjenik (aktualni PDF-ovi); za novi PDF
  *    raspored Claude jednom očita obojeni kalendar (lib/ingest/otpadKalendar.ts).
@@ -35,6 +36,7 @@ import { syncValpovstina, type ValpovstinaSyncStats } from '@/lib/ingest/valpovs
 import { syncPokopi } from '@/lib/ingest/pokopi';
 import { hepPlinUrls } from '@/lib/ingest/hepPlin';
 import { HEP_ODS_URLS } from '@/lib/ingest/hepOds';
+import { syncHepCijene } from '@/lib/ingest/hepCijene';
 import { otpadUrls } from '@/lib/ingest/otpad';
 import { syncOtpadKalendar } from '@/lib/ingest/otpadKalendar';
 import { syncVodovodObavijesti, syncVodovodStranice } from '@/lib/ingest/vodovod';
@@ -92,8 +94,10 @@ async function handle(req: Request): Promise<Response> {
 
   // scope=hep-ods → mjesečno, nakon plina: zatvoren popis stranica HEP ODS-a (struja)
   if (scope === 'hep-ods') {
-    const stats = await runIngest({ deadlineMs: 280_000, onlyUrls: HEP_ODS_URLS });
-    return new Response(JSON.stringify({ ok: true, scope, urls: HEP_ODS_URLS.length, stats }), {
+    // Cijene struje i plina (HEP ih objavljuje kao sliku i PDF) — lib/ingest/hepCijene.ts
+    const cijene = await syncHepCijene();
+    const stats = await runIngest({ deadlineMs: 180_000, onlyUrls: HEP_ODS_URLS });
+    return new Response(JSON.stringify({ ok: true, scope, urls: HEP_ODS_URLS.length, cijene, stats }), {
       headers: { 'Content-Type': 'application/json' },
     });
   }

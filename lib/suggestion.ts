@@ -9,6 +9,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { config } from '@/lib/config';
+import { brziParametri } from '@/lib/rerank';
 import { retrieve } from '@/lib/retrieval';
 
 /** Odgovor koji kaže da podatka nema — uz njega prijedlog nema smisla. */
@@ -49,7 +50,7 @@ export async function verifySuggestion(suggestion: string, answerBody: string): 
       {
         model: config.rerankModel,
         max_tokens: 5,
-        temperature: 0,
+        ...brziParametri(config.rerankModel),
         system:
           'Procjenjujete sadrže li izvori POTPUN i KONKRETAN odgovor na pitanje građanina (konkretni podaci: ' +
           'nazivi, datumi, vremena, uvjeti, iznosi, kontakti — ne samo općenito spominjanje teme). ' +
@@ -60,7 +61,7 @@ export async function verifySuggestion(suggestion: string, answerBody: string): 
             content: `<izvori>\n${sources.join('\n\n')}\n</izvori>\n\nPitanje: ${suggestion}\n\nSadrže li izvori potpun i konkretan odgovor? DA ili NE.`,
           },
         ],
-      },
+      } as Anthropic.MessageCreateParamsNonStreaming,
       { timeout: CHECK_TIMEOUT_MS, maxRetries: 0 },
     );
     const out = msg.content

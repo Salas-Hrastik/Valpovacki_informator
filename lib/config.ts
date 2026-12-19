@@ -189,7 +189,7 @@ export const config = {
   // prema zadanom (mali dodatni trošak ~1 s); isključuje se s RAG_RERANK=0.
   ragRerank: process.env.RAG_RERANK !== '0',
   ragRerankCandidates: int('RAG_RERANK_CANDIDATES', 40),
-  rerankModel: process.env.RERANK_MODEL || 'claude-haiku-4-5',
+  rerankModel: process.env.RERANK_MODEL || 'claude-haiku-5-5',
 
   allowedHosts: list('ALLOWED_HOSTS', ALLOWED_HOSTS_DEFAULT),
   // Osnovni URL uvezenih dokumenata turističkog vodiča (npm run import:turizam);
