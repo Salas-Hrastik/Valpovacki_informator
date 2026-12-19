@@ -12,7 +12,7 @@
  * Ako se broj promijeni, treba ga promijeniti OVDJE; model uz to dobiva aktualne izvore i
  * upute da izričito upozori ako je u njima drugačiji broj (hitnoUputa).
  */
-export type HitnaVrsta = 'plin-miris' | 'plin-prekid' | 'struja' | 'voda';
+export type HitnaVrsta = 'plin-miris' | 'plin-prekid' | 'struja' | 'voda' | 'vise';
 
 const fold = (s: string) =>
   ` ${s.toLowerCase().replace(/[čć]/g, 'c').replace(/š/g, 's').replace(/ž/g, 'z').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim()} `;
@@ -43,6 +43,15 @@ Izvor: [HEP ODS — Elektroslavonija Osijek](https://www.hep.hr/ods/pristup-mrez
 Ako voda curi u kući ili stanu, najprije zatvorite glavni ventil. Za kvar na kućnoj instalaciji potreban je vodoinstalater.
 
 Izvor: [Vodovod-Osijek — Podružnica Valpovo](https://vodovod.com/podruznica-valpovo)`,
+  // Pitanje spominje dvije ili tri službe ("brojevi za kvar struje, vode i plina")
+  vise: `**Prijava kvara ili prekida:**
+- **Struja** — HEP ODS, Elektroslavonija Osijek: **031 24 32 43**
+- **Voda** — Vodovod-Osijek, Podružnica Valpovo: dežurna služba izvan radnog vremena **091 5835 065**, radnim danom od 7 do 14 sati **031 656 065**
+- **Plin** — HEP-Plin: **0800 50 25** (besplatno, 0–24)
+
+Ako osjećate miris plina, odmah izađite i nazovite izvana HEP-Plin ili **112**.
+
+Izvori: [HEP ODS](https://www.hep.hr/ods/pristup-mrezi/distribucijska-podrucja-25/elektroslavonija-osijek/85), [Vodovod-Osijek](https://vodovod.com/podruznica-valpovo), [HEP-Plin](https://www.hep.hr/plin/kontakt/40)`,
 };
 
 /** Pitanja o planovima, cijenama i postupcima nisu hitna, makar spominjala prekid. */
@@ -63,6 +72,9 @@ export function hitnaVrsta(pitanje: string): HitnaVrsta | null {
     return 'plin-miris';
   }
   if (NIJE_HITNO.test(q)) return null;
+
+  const sluzbi = [/ struj/, / plin/, / (vod[aeu]|vodovod\w*) /].filter((r) => r.test(q)).length;
+  if (sluzbi >= 2 && / (kvar\w*|prekid\w*|nema|nemam|nemamo|nestal\w*|nestan\w*|ne radi|dezur\w*|hitn\w*|havarij\w*) /.test(q)) return 'vise';
 
   const nema = / (nema|nemamo|nemam|nestal\w*|nestan\w*|nestaj\w*|ostal\w* (smo |sam )?bez|bez)( \w+){0,2}/.source;
   if (

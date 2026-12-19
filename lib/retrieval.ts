@@ -55,6 +55,7 @@ export async function retrieve(
   };
   const serviceUrls = serviceTopicUrls(query);
   const extras = {
+    vrtic: isVrticBrojQuery(query) ? start('dohvat broja djece u vrtiću', () => fetchVrticBroj(sb, threshold)) : null,
     recent: isRecencyQuery(query)
       ? start('dohvat najnovijih dokumenata', () => fetchRecentChunks(sb, config.dailyHosts, topK + 4, threshold))
       : null,
@@ -217,6 +218,7 @@ export async function retrieve(
   await applyExtra(extras.programs, true);
   await applyExtra(extras.otpad, true);
   await applyExtra(extras.kalendar, true);
+  await applyExtra(extras.vrtic, true);
 
   // 3f) Tekuće izdanje manifestacije: pitanje bez godine ("Kada je paljenje prve
   // adventske svijeće?") vektorski pogađa izvještaje PROŠLIH izdanja ("Advent u Valpovu
@@ -259,6 +261,18 @@ export async function retrieve(
   if (candidates.some((c) => c.chunk_id.endsWith(':kalendar'))) {
     const kept = candidates.filter((c) => !c.url.endsWith('#kalendar') || c.chunk_id.endsWith(':kalendar'));
     candidates.splice(0, candidates.length, ...kept);
+  }
+  // Vrtić (brojke) i potpore poduzetnicima: dokumenti stariji od dvije godine nose zastarjele
+  // podatke (npr. iznose potpora u kunama).
+  if (!isPastQuery(query) && (isVrticBrojQuery(query) || PODUZETNICI_RE.test(foldHr(query)))) {
+    const prag = new Date().getFullYear() - 2;
+    const kept = candidates.filter((c) => !(godinaIzUrl(c.url) < prag)
+      && !(/poduzetnicke-zone/.test(c.url) && /kamatn/i.test(c.text)));
+    candidates.splice(0, candidates.length, ...kept);
+  }
+  // Kontakti škole: privatni mobiteli i skrivene e-adrese ne idu modelu (inače prešuti i ime ravnateljice).
+  for (const c of candidates) {
+    if (/oskatancic\.hr\/kontakt/.test(c.url)) c.text = c.text.replace(/\b09\d[ /-]?\d{3}[ -]?\d{3,4}\b,?\s*/g, '').replace(/,?\s*\[email protected\]/g, '');
   }
   // Raspored mobilnog dvorišta za 2027. uz datume navodi krive dane u tjednu → uklanjamo ih.
   for (const c of candidates) {
@@ -461,13 +475,46 @@ const ZAJAMCENI: [RegExp, RegExp][] = [
   [/reciklazn\w* dvoris/, /upravljanje-reciklaznim-dvoristem/],
   [/ljekarn|apotek/, /ljekarne-kalenic\.hr\/lokacije|ljekarna-valpovo|dnevna-dezurstva/],
   [/(ravnatelj|kontakt|telefon).*(osnovn|katancic)|(osnovn|katancic).*(ravnatelj|kontakt|telefon)/, /oskatancic\.hr\/kontakt/],
+  [/poduzetni|poticaj|samozaposljav/, /vpc\.hr\/kontakt/],
   [/./, /#cijena-(struje|plina)$/], // u kandidatima su samo kad se pita za cijenu
 ];
 function jeZajamcen(query: string, c: RetrievedChunk): boolean {
   const q = foldHr(query);
   // HEP-ov popis servisera: isječci s redovima za Valpovštinu (inače ispadne serviser iz Valpova).
-  if (c.text.startsWith('REDOVI ZA VALPOVŠTINU') || c.chunk_id.endsWith(':serviseri')) return true;
+  if (c.text.startsWith('REDOVI ZA VALPOVŠTINU') || c.chunk_id.endsWith(':serviseri') || c.chunk_id.endsWith(':vrtic')) return true;
   return ZAJAMCENI.some(([tema, url]) => tema.test(q) && url.test(c.url) && !/vukovar@/.test(c.text));
+}
+
+const PODUZETNICI_RE = /poduzetni|poticaj|samozaposljav|(potpor|subvencij).*obrt|obrt.*(potpor|subvencij)/;
+
+/** Zadnja godina 20xx u adresi ("…/2017/07/…-2021.-GOD.pdf" → 2021); bez godine = tekuća. */
+function godinaIzUrl(url: string): number {
+  const g = url.match(/(?<!\d)20[0-3]\d(?!\d)/g);
+  return g ? Number(g[g.length - 1]) : new Date().getFullYear();
+}
+
+function isVrticBrojQuery(query: string): boolean {
+  const q = foldHr(query);
+  return /vrtic/.test(q) && /koliko|broj|kapacitet|zaposlen/.test(q) && !/kosta|cijen|bambi/.test(q);
+}
+
+/** Broj djece, skupina i radnika DV Maza — iz najnovijeg izvještaja o izvršenju proračuna u glasniku. */
+async function fetchVrticBroj(sb: ReturnType<typeof supabaseAdmin>, score: number): Promise<RetrievedChunk[]> {
+  const { data } = await sb.from('dokumenti').select('id, url, title, fetched_at, content_text')
+    .ilike('url', '%valpovo.hr/wp-content/uploads/202%lasnik%')
+    .ilike('content_text', '%odgojnih skupina%uključeno%').limit(6);
+  type Dok = { id: string; url: string; title: string; fetched_at: string; content_text: string };
+  for (const d of ((data ?? []) as Dok[]).sort((a, b) => b.url.localeCompare(a.url))) {
+    const t = d.content_text.replace(/\s+/g, ' ');
+    const m = t.match(/U vrtiću je formirano [^.]{5,60}odgojnih skupina[^.]{0,40}uključeno \d+ dijete?c?[ae]?[^.]{0,80}radnika\./);
+    if (!m) continue;
+    const objava = d.url.match(/uploads\/(20\d\d)\/(\d\d)\//);
+    const g = objava ? Number(objava[1]) - 1 : 0;
+    const razdoblje = g && new RegExp(`izvršenj\\p{L}* proračuna[^.]{0,60}za ${g}`, 'iu').test(t) ? `za ${g}. godinu` : `objavljen ${objava ? `${Number(objava[2])}. mjeseca ${objava[1]}.` : 'u glasniku'}`;
+    return [{ chunk_id: `${d.id}:vrtic`, title: d.title, url: d.url, fetched_at: d.fetched_at, score,
+      text: `Dječji vrtić Maza — Godišnji izvještaj o izvršenju proračuna Grada Valpova ${razdoblje}: ${m[0]} (Najnoviji objavljeni podatak; nakon toga vrtić je proširen.)` }];
+  }
+  return [];
 }
 
 function hepPopis(query: string): string {
