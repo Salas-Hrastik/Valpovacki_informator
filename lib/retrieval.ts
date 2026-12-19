@@ -8,6 +8,7 @@
  *      vektorsko pretraživanje vrati premalo rezultata,
  *   3. spajanje, deduplikacija i ograničavanje konteksta na proračun znakova.
  */
+import { serviseriTekst } from './serviseri';
 import { config } from './config';
 import { embedText } from './embeddings';
 import { rerankChunks } from './rerank';
@@ -106,7 +107,16 @@ export async function retrieve(
       ? start('dohvat HEP popisa ovlaštenih', async () => {
           // Popisi su abecedno po mjestima: zaglavlje + isječci koji spominju Valpovo/naselja
           // (inače rerank zadrži samo prvi isječak, a Valpovo je pri kraju popisa).
-          const all = await chunksByUrlPattern(`%hep.hr/plin/UserDocsImages/popisi/%${hepPopis(query)}%`, 30);
+          const popis = hepPopis(query);
+          if (popis === 'Serviseri') {
+            const { data } = await sb.from('dokumenti').select('id, url, title, fetched_at, content_text')
+              .ilike('url', '%hep.hr/plin/UserDocsImages/popisi/%Serviseri%')
+              .order('fetched_at', { ascending: false }).limit(1);
+            const d = data?.[0];
+            const text = d ? serviseriTekst(d.content_text ?? '') : null;
+            if (d && text) return [{ chunk_id: `${d.id}:serviseri`, text, title: d.title, url: d.url, fetched_at: d.fetched_at, score: threshold }];
+          }
+          const all = await chunksByUrlPattern(`%hep.hr/plin/UserDocsImages/popisi/%${popis}%`, 30);
           return all
             .filter((c, i) => i === 0 || /valpov|ladimirev|\bnard|\bšag|harkanov|ivanovc|zelčin|marjanč/i.test(c.text))
             .map((c) => {
@@ -199,7 +209,8 @@ export async function retrieve(
   // isječke iz vektorske pretrage, koji te redove nemaju.
   if (extras.plinPopisi) {
     const pripremljeni = new Set((await extras.plinPopisi).map((c) => c.chunk_id));
-    const kept = candidates.filter((c) => !pripremljeni.has(c.chunk_id));
+    const sazetak = [...pripremljeni].some((id) => id.endsWith(':serviseri'));
+    const kept = candidates.filter((c) => !pripremljeni.has(c.chunk_id) && !(sazetak && /\/popisi\/Serviseri/i.test(c.url)));
     candidates.splice(0, candidates.length, ...kept);
   }
   await applyExtra(extras.plinPopisi, true);
@@ -455,7 +466,7 @@ const ZAJAMCENI: [RegExp, RegExp][] = [
 function jeZajamcen(query: string, c: RetrievedChunk): boolean {
   const q = foldHr(query);
   // HEP-ov popis servisera: isječci s redovima za Valpovštinu (inače ispadne serviser iz Valpova).
-  if (c.text.startsWith('REDOVI ZA VALPOVŠTINU')) return true;
+  if (c.text.startsWith('REDOVI ZA VALPOVŠTINU') || c.chunk_id.endsWith(':serviseri')) return true;
   return ZAJAMCENI.some(([tema, url]) => tema.test(q) && url.test(c.url) && !/vukovar@/.test(c.text));
 }
 
